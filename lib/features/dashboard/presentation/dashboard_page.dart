@@ -1,14 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../core/responsive/breakpoints.dart';
 import '../../../core/theme/fleet_theme.dart';
 import '../../../shared/widgets/surface_card.dart';
-import '../../shared/presentation/workspace_page.dart';
-import '../../cars/presentation/pages/cars_page.dart';
-import '../../bookings/presentation/pages/bookings_page.dart';
-import '../../customers/presentation/pages/customers_page.dart';
-import '../../settings/presentation/pages/settings_page.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
@@ -23,8 +18,8 @@ class DashboardPage extends StatelessWidget {
               ? NavigationBar(
                   onDestinationSelected: (index) {
                     if (index == 0) return;
-                    final Widget page = switch (index) { 1 => const CarsPage(), 2 => const BookingsPage(), _ => const CustomersPage() };
-                    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+                    final route = switch (index) { 1 => '/cars', 2 => '/bookings', _ => '/customers' };
+                    Navigator.pushNamed(context, route);
                   },
                   destinations: const [
                     NavigationDestination(icon: Icon(Icons.grid_view_outlined), label: 'Home'),
@@ -35,9 +30,9 @@ class DashboardPage extends StatelessWidget {
                 )
               : null,
           body: Row(children: [
-          if (!mobile) const FleetSidebar(compact: false),
+          if (!mobile) FleetSidebar(compact: compact),
             Expanded(child: SafeArea(child: Column(children: [
-              FleetTopbar(mobile: mobile),
+              FleetTopbar(mobile: mobile, compact: compact),
               Expanded(child: SingleChildScrollView(
                 padding: EdgeInsets.all(mobile ? 16.r : 28.r),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -68,7 +63,7 @@ class FleetSidebar extends StatelessWidget {
   final bool compact;
   @override
   Widget build(BuildContext context) => Container(
-        width: compact ? 76.w : 256.w,
+        width: compact ? 76 : 256,
         color: FleetColors.navy,
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -77,16 +72,16 @@ class FleetSidebar extends StatelessWidget {
             if (!compact) const Padding(padding: EdgeInsets.only(left: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('FleetOps', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)), Text('MODERATOR', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10, letterSpacing: 1.2))])),
           ]),
           const SizedBox(height: 32),
-          const _NavTile(icon: Icons.grid_view_outlined, label: 'Dashboard', selected: true),
-          _NavTile(icon: Icons.directions_car_outlined, label: 'Cars', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CarsPage()))),
-          _NavTile(icon: Icons.calendar_month_outlined, label: 'Bookings', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const BookingsPage()))),
-          _NavTile(icon: Icons.people_outline, label: 'Customers', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CustomersPage()))),
+          _NavTile(icon: Icons.grid_view_outlined, label: 'Dashboard', selected: true, compact: compact),
+          _NavTile(icon: Icons.directions_car_outlined, label: 'Cars', compact: compact, onTap: () => Navigator.pushNamed(context, '/cars')),
+          _NavTile(icon: Icons.calendar_month_outlined, label: 'Bookings', compact: compact, onTap: () => Navigator.pushNamed(context, '/bookings')),
+          _NavTile(icon: Icons.people_outline, label: 'Customers', compact: compact, onTap: () => Navigator.pushNamed(context, '/customers')),
           const Spacer(),
           if (!compact) const Padding(padding: EdgeInsets.only(left: 8, bottom: 8), child: Text('WORKSPACE', style: TextStyle(color: Color(0xFF64748B), fontSize: 10, letterSpacing: 1.3))),
-          _NavTile(icon: Icons.settings_outlined, label: 'Settings', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SettingsPage()))),
+          _NavTile(icon: Icons.settings_outlined, label: 'Settings', compact: compact, onTap: () => Navigator.pushNamed(context, '/settings')),
           const SizedBox(height: 12),
-          Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: const Color(0xFF1E293B), borderRadius: BorderRadius.circular(10)), child: Row(children: [
-            const CircleAvatar(radius: 18, backgroundColor: Color(0xFF0EA5E9), child: Text('MV', style: TextStyle(color: Colors.white, fontSize: 12))),
+          Container(padding: EdgeInsets.all(compact ? 4 : 10), decoration: BoxDecoration(color: const Color(0xFF1E293B), borderRadius: BorderRadius.circular(10)), child: Row(children: [
+            CircleAvatar(radius: compact ? 14 : 18, backgroundColor: const Color(0xFF0EA5E9), child: Text('MV', style: TextStyle(color: Colors.white, fontSize: compact ? 9 : 12))),
             if (!compact) const Padding(padding: EdgeInsets.only(left: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Marcus Vance', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)), Text('Administrator', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10))])),
           ])),
         ]),
@@ -94,23 +89,25 @@ class FleetSidebar extends StatelessWidget {
 }
 
 class _NavTile extends StatelessWidget {
-  const _NavTile({required this.icon, required this.label, this.selected = false, this.onTap});
+  const _NavTile({required this.icon, required this.label, this.selected = false, this.onTap, this.compact = false});
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback? onTap;
+  final bool compact;
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 6), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(8), child: Container(height: 42, padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: selected ? const Color(0xFF1E293B) : Colors.transparent, borderRadius: BorderRadius.circular(8)), child: Row(children: [Icon(icon, color: selected ? Colors.white : const Color(0xFF94A3B8), size: 19), const SizedBox(width: 12), Text(label, style: TextStyle(color: selected ? Colors.white : const Color(0xFFCBD5E1), fontSize: 13, fontWeight: selected ? FontWeight.w600 : FontWeight.w400))]))));
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 6), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(8), child: Container(height: 42, padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 12), decoration: BoxDecoration(color: selected ? const Color(0xFF1E293B) : Colors.transparent, borderRadius: BorderRadius.circular(8)), child: compact ? Center(child: Icon(icon, color: selected ? Colors.white : const Color(0xFF94A3B8), size: 19)) : Row(children: [Icon(icon, color: selected ? Colors.white : const Color(0xFF94A3B8), size: 19), const SizedBox(width: 12), Text(label, style: TextStyle(color: selected ? Colors.white : const Color(0xFFCBD5E1), fontSize: 13, fontWeight: selected ? FontWeight.w600 : FontWeight.w400))]))));
 }
 
 class FleetTopbar extends StatelessWidget {
-  const FleetTopbar({required this.mobile, super.key});
+  const FleetTopbar({required this.mobile, this.compact = false, super.key});
   final bool mobile;
+  final bool compact;
   @override
   Widget build(BuildContext context) => Container(height: 68.h, padding: EdgeInsets.symmetric(horizontal: mobile ? 12.w : 28.w), decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: FleetColors.line))), child: Row(children: [
         if (mobile) Builder(builder: (context) => IconButton(onPressed: () => Scaffold.of(context).openDrawer(), icon: const Icon(Icons.menu))) else const Text('Overview', style: TextStyle(color: FleetColors.muted, fontSize: 13)),
         const Spacer(),
-        if (!mobile) Container(width: 230, height: 38, padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: FleetColors.canvas, borderRadius: BorderRadius.circular(8), border: Border.all(color: FleetColors.line)), child: const Row(children: [Icon(Icons.search, size: 18, color: FleetColors.muted), SizedBox(width: 8), Text('Search anything...', style: TextStyle(color: FleetColors.muted, fontSize: 12))])),
+        if (!mobile && !compact) Container(width: 230, height: 38, padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: FleetColors.canvas, borderRadius: BorderRadius.circular(8), border: Border.all(color: FleetColors.line)), child: const Row(children: [Icon(Icons.search, size: 18, color: FleetColors.muted), SizedBox(width: 8), Text('Search anything...', style: TextStyle(color: FleetColors.muted, fontSize: 12))])),
         IconButton(onPressed: () {}, icon: const Badge(smallSize: 7, child: Icon(Icons.notifications_none, color: FleetColors.muted))),
         if (!mobile) const CircleAvatar(radius: 16, backgroundColor: Color(0xFFE0F2FE), child: Text('M', style: TextStyle(color: FleetColors.blue, fontSize: 12, fontWeight: FontWeight.bold))),
       ]));
@@ -181,7 +178,7 @@ class _StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = value == 'Approved' ? const Color(0xFF15803D) : value == 'Pending' ? const Color(0xFFB45309) : const Color(0xFFB91C1C);
-    return Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(20)), child: Text(value, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color)));
+    return Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(20)), child: Text(value, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color)));
   }
 }
 
@@ -201,7 +198,7 @@ class _ChartPainter extends CustomPainter {
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (var i = 1; i < points.length; i++) { final mid = (points[i - 1].dx + points[i].dx) / 2; path.cubicTo(mid, points[i - 1].dy, mid, points[i].dy, points[i].dx, points[i].dy); }
     final area = Path.from(path)..lineTo(size.width, size.height)..lineTo(0, size.height)..close();
-    canvas.drawPath(area, Paint()..shader = LinearGradient(colors: [FleetColors.blue.withOpacity(.18), FleetColors.blue.withOpacity(.01)], begin: Alignment.topCenter, end: Alignment.bottomCenter).createShader(Offset.zero & size));
+    canvas.drawPath(area, Paint()..shader = LinearGradient(colors: [FleetColors.blue.withValues(alpha: .18), FleetColors.blue.withValues(alpha: .01)], begin: Alignment.topCenter, end: Alignment.bottomCenter).createShader(Offset.zero & size));
     canvas.drawPath(path, Paint()..color = FleetColors.blue..style = PaintingStyle.stroke..strokeWidth = 3..strokeCap = StrokeCap.round);
     for (final point in points) { canvas.drawCircle(point, 3.5, Paint()..color = Colors.white); canvas.drawCircle(point, 3.5, Paint()..color = FleetColors.blue..style = PaintingStyle.stroke..strokeWidth = 2); }
   }

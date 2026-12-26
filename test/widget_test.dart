@@ -9,10 +9,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:car_rent/main.dart';
 
 void main() {
-  testWidgets('FleetOps dashboard renders', (WidgetTester tester) async {
+  testWidgets('Admin can sign in and see the dashboard', (WidgetTester tester) async {
     await tester.pumpWidget(const FleetOpsApp());
+    expect(find.text('Admin sign in'), findsOneWidget);
+    await tester.tap(find.text('Sign in to Admin'));
+    await tester.pumpAndSettle();
     expect(find.text('Dashboard'), findsWidgets);
     expect(find.text('Revenue Overview'), findsOneWidget);
     expect(find.text('Recent Bookings'), findsOneWidget);
+  });
+
+  testWidgets('Customer can open the customer portal', (WidgetTester tester) async {
+    await tester.pumpWidget(const FleetOpsApp());
+    await tester.tap(find.text('Customer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in to Customer account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your next ride'), findsOneWidget);
+    expect(find.text('Recommended cars'), findsOneWidget);
   });
 }
