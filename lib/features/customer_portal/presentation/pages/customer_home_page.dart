@@ -4,6 +4,7 @@ import '../../../../core/responsive/breakpoints.dart';
 import '../../../../core/theme/fleet_theme.dart';
 import '../../../../shared/widgets/surface_card.dart';
 import '../../../auth/presentation/pages/sign_in_page.dart';
+import '../../../auth/presentation/viewmodels/auth_view_model.dart';
 
 class CustomerHomePage extends StatefulWidget {
   const CustomerHomePage({super.key});
@@ -18,7 +19,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
         final mobile = constraints.maxWidth < Breakpoints.mobile;
         return Scaffold(
-          appBar: AppBar(title: const Text('FleetOps'), actions: [IconButton(tooltip: 'Notifications', onPressed: () {}, icon: const Icon(Icons.notifications_none)), IconButton(tooltip: 'Sign out', onPressed: () => Navigator.pushAndRemoveUntil(context, MaterialPageRoute<void>(builder: (_) => const SignInPage()), (_) => false), icon: const Icon(Icons.logout))]),
+          appBar: AppBar(title: const Text('FleetOps'), actions: [IconButton(tooltip: 'Notifications', onPressed: () {}, icon: const Icon(Icons.notifications_none)), IconButton(tooltip: 'Sign out', onPressed: () async { await AuthViewModel().signOut(); if (context.mounted) Navigator.pushAndRemoveUntil(context, MaterialPageRoute<void>(builder: (_) => const SignInPage()), (_) => false); }, icon: const Icon(Icons.logout))]),
           bottomNavigationBar: mobile ? NavigationBar(selectedIndex: _selectedTab, onDestinationSelected: (index) => setState(() => _selectedTab = index), destinations: const [NavigationDestination(icon: Icon(Icons.search), label: 'Explore'), NavigationDestination(icon: Icon(Icons.event_note_outlined), label: 'Bookings'), NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile')]) : null,
           body: Row(children: [
             if (!mobile) NavigationRail(extended: constraints.maxWidth > 900, selectedIndex: _selectedTab, onDestinationSelected: (index) => setState(() => _selectedTab = index), destinations: const [NavigationRailDestination(icon: Icon(Icons.search), label: Text('Explore')), NavigationRailDestination(icon: Icon(Icons.event_note_outlined), label: Text('Bookings')), NavigationRailDestination(icon: Icon(Icons.person_outline), label: Text('Profile'))]),

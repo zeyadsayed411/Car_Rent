@@ -1,0 +1,22 @@
+param(
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]] $FlutterArgs
+)
+
+$ErrorActionPreference = 'Stop'
+$configPath = Join-Path $PSScriptRoot '..\supabase.local.json'
+if (-not (Test-Path -LiteralPath $configPath)) {
+    throw 'Missing supabase.local.json. Follow SUPABASE_SETUP.md to create the local config.'
+}
+
+$config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
+if ([string]::IsNullOrWhiteSpace($config.url) -or [string]::IsNullOrWhiteSpace($config.publishableKey)) {
+    throw 'supabase.local.json must contain url and publishableKey.'
+}
+
+$defines = @(
+    "--dart-define=SUPABASE_URL=$($config.url)",
+    "--dart-define=SUPABASE_PUBLISHABLE_KEY=$($config.publishableKey)"
+)
+& flutter run @defines @FlutterArgs
+exit $LASTEXITCODE

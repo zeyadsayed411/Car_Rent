@@ -1,13 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'features/auth/data/repositories/supabase_auth_repository.dart';
+import 'features/auth/presentation/viewmodels/auth_view_model.dart';
 import 'features/auth/presentation/pages/sign_in_page.dart';
 import 'features/cars/presentation/pages/cars_page.dart';
 import 'features/bookings/presentation/pages/bookings_page.dart';
 import 'features/customers/presentation/pages/customers_page.dart';
 import 'features/settings/presentation/pages/settings_page.dart';
 
-void main() => runApp(const FleetOpsApp());
+const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const _supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
+    await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabasePublishableKey);
+    AuthViewModel.repository = SupabaseAuthRepository(Supabase.instance.client);
+  }
+  runApp(const FleetOpsApp());
+}
 
 class FleetOpsApp extends StatelessWidget {
   const FleetOpsApp({super.key});

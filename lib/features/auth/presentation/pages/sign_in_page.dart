@@ -4,6 +4,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/fleet_theme.dart';
 import '../../../dashboard/presentation/dashboard_page.dart';
 import '../../../customer_portal/presentation/pages/customer_home_page.dart';
+import '../../domain/entities/app_user.dart';
+import '../../data/repositories/demo_auth_repository.dart';
+import '../viewmodels/auth_view_model.dart';
 
 enum SignInRole { admin, customer }
 
@@ -17,6 +20,44 @@ class SignInPage extends StatefulWidget {
 class _SignInPageState extends State<SignInPage> {
   SignInRole _role = SignInRole.admin;
   bool _isSignUp = false;
+  bool _isBusy = false;
+  String? _error;
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
+  final _auth = AuthViewModel();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final emailLooksValid = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email);
+    if (!emailLooksValid) { setState(() => _error = 'Enter a valid email address.'); return; }
+    if (password.length < 8) { setState(() => _error = 'Password must be at least 8 characters.'); return; }
+    if (_isSignUp && _nameController.text.trim().isEmpty) { setState(() => _error = 'Enter your full name.'); return; }
+    if (_isSignUp && _confirmController.text != password) { setState(() => _error = 'Passwords do not match.'); return; }
+    setState(() { _isBusy = true; _error = null; });
+    try {
+      final user = _isSignUp
+          ? await _auth.signUpCustomer(name: _nameController.text, email: _emailController.text, password: _passwordController.text)
+          : await _auth.signIn(email: _emailController.text, password: _passwordController.text, role: _role == SignInRole.admin ? AppRole.admin : AppRole.customer);
+      if (!mounted) return;
+      Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => user.role == AppRole.admin ? const DashboardPage() : const CustomerHomePage()));
+    } on AuthFailure catch (failure) {
+      if (mounted) setState(() => _error = failure.message);
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,28 +108,31 @@ class _SignInPageState extends State<SignInPage> {
                     if (_role == SignInRole.customer && _isSignUp) ...[
                       Text('Full name', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: FleetColors.ink)),
                       SizedBox(height: 7.h),
-                      const TextField(textCapitalization: TextCapitalization.words, decoration: InputDecoration(hintText: 'Your full name', prefixIcon: Icon(Icons.person_outline), border: OutlineInputBorder())),
+                      TextField(controller: _nameController, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(hintText: 'Your full name', prefixIcon: Icon(Icons.person_outline), border: OutlineInputBorder())),
                       SizedBox(height: 16.h),
                     ],
                     Text(_role == SignInRole.admin ? 'Work email' : 'Email address', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: FleetColors.ink)),
                     SizedBox(height: 7.h),
-                    TextField(keyboardType: TextInputType.emailAddress, decoration: InputDecoration(hintText: _role == SignInRole.admin ? 'name@company.com' : 'you@example.com', prefixIcon: const Icon(Icons.mail_outline), border: const OutlineInputBorder())),
+                    TextField(controller: _emailController, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(hintText: _role == SignInRole.admin ? 'name@company.com' : 'you@example.com', prefixIcon: const Icon(Icons.mail_outline), border: const OutlineInputBorder())),
                     SizedBox(height: 16.h),
                     Text('Password', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: FleetColors.ink)),
                     SizedBox(height: 7.h),
-                    const TextField(obscureText: true, decoration: InputDecoration(hintText: 'Enter your password', prefixIcon: Icon(Icons.lock_outline), suffixIcon: Icon(Icons.visibility_outlined), border: OutlineInputBorder())),
+                    TextField(controller: _passwordController, obscureText: true, decoration: const InputDecoration(hintText: 'Enter your password', prefixIcon: Icon(Icons.lock_outline), suffixIcon: Icon(Icons.visibility_outlined), border: OutlineInputBorder())),
                     if (_role == SignInRole.customer && _isSignUp) ...[
                       SizedBox(height: 16.h),
                       Text('Confirm password', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: FleetColors.ink)),
                       SizedBox(height: 7.h),
-                      const TextField(obscureText: true, decoration: InputDecoration(hintText: 'Re-enter your password', prefixIcon: Icon(Icons.lock_outline), border: OutlineInputBorder())),
+                      TextField(controller: _confirmController, obscureText: true, decoration: const InputDecoration(hintText: 'Re-enter your password', prefixIcon: Icon(Icons.lock_outline), border: OutlineInputBorder())),
                     ],
                     if (!_isSignUp) ...[
                       SizedBox(height: 12.h),
                       Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () {}, child: const Text('Forgot password?'))),
                     ],
                     SizedBox(height: 12.h),
-                    SizedBox(width: double.infinity, height: 48.h, child: FilledButton(onPressed: () { Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => _role == SignInRole.admin ? const DashboardPage() : const CustomerHomePage())); }, child: Text(_role == SignInRole.admin ? 'Sign in to Admin' : _isSignUp ? 'Create customer account' : 'Sign in to Customer account'))),
+                    if (_error != null) ...[SizedBox(height: 10.h), Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12))],
+                    if (_role == SignInRole.admin) ...[SizedBox(height: 8.h), const Text('Demo admin: admin@fleetops.demo / Admin123!', style: TextStyle(color: FleetColors.muted, fontSize: 11))],
+                    SizedBox(height: 10.h),
+                    SizedBox(width: double.infinity, height: 48.h, child: FilledButton(onPressed: _isBusy ? null : _submit, child: _isBusy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_role == SignInRole.admin ? 'Sign in to Admin' : _isSignUp ? 'Create customer account' : 'Sign in to Customer account'))),
                     if (_role == SignInRole.customer) ...[
                       SizedBox(height: 12.h),
                       Center(child: TextButton(onPressed: () => setState(() => _isSignUp = !_isSignUp), child: Text(_isSignUp ? 'Already have an account? Sign in' : 'New customer? Create an account'))),
