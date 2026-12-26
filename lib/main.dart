@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import 'features/dashboard/presentation/dashboard_page.dart';
+import 'features/auth/presentation/pages/sign_in_page.dart';
 
 void main() => runApp(const FleetOpsApp());
 
@@ -24,6 +24,6 @@ class FleetOpsApp extends StatelessWidget {
         ),
         home: child,
       ),
-        child: const DashboardPage(),
+        child: const SignInPage(),
       );
 }

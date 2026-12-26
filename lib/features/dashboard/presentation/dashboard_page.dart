@@ -5,6 +5,10 @@ import '../../../core/responsive/breakpoints.dart';
 import '../../../core/theme/fleet_theme.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../shared/presentation/workspace_page.dart';
+import '../../cars/presentation/pages/cars_page.dart';
+import '../../bookings/presentation/pages/bookings_page.dart';
+import '../../customers/presentation/pages/customers_page.dart';
+import '../../settings/presentation/pages/settings_page.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
@@ -19,8 +23,8 @@ class DashboardPage extends StatelessWidget {
               ? NavigationBar(
                   onDestinationSelected: (index) {
                     if (index == 0) return;
-                    final section = switch (index) { 1 => WorkspaceSection.cars, 2 => WorkspaceSection.bookings, _ => WorkspaceSection.customers };
-                    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => WorkspacePage(section: section)));
+                    final Widget page = switch (index) { 1 => const CarsPage(), 2 => const BookingsPage(), _ => const CustomersPage() };
+                    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
                   },
                   destinations: const [
                     NavigationDestination(icon: Icon(Icons.grid_view_outlined), label: 'Home'),
@@ -74,12 +78,12 @@ class FleetSidebar extends StatelessWidget {
           ]),
           const SizedBox(height: 32),
           const _NavTile(icon: Icons.grid_view_outlined, label: 'Dashboard', selected: true),
-          _NavTile(icon: Icons.directions_car_outlined, label: 'Cars', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const WorkspacePage(section: WorkspaceSection.cars)))),
-          _NavTile(icon: Icons.calendar_month_outlined, label: 'Bookings', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const WorkspacePage(section: WorkspaceSection.bookings)))),
-          _NavTile(icon: Icons.people_outline, label: 'Customers', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const WorkspacePage(section: WorkspaceSection.customers)))),
+          _NavTile(icon: Icons.directions_car_outlined, label: 'Cars', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CarsPage()))),
+          _NavTile(icon: Icons.calendar_month_outlined, label: 'Bookings', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const BookingsPage()))),
+          _NavTile(icon: Icons.people_outline, label: 'Customers', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CustomersPage()))),
           const Spacer(),
           if (!compact) const Padding(padding: EdgeInsets.only(left: 8, bottom: 8), child: Text('WORKSPACE', style: TextStyle(color: Color(0xFF64748B), fontSize: 10, letterSpacing: 1.3))),
-          _NavTile(icon: Icons.settings_outlined, label: 'Settings', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const WorkspacePage(section: WorkspaceSection.settings)))),
+          _NavTile(icon: Icons.settings_outlined, label: 'Settings', onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SettingsPage()))),
           const SizedBox(height: 12),
           Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: const Color(0xFF1E293B), borderRadius: BorderRadius.circular(10)), child: Row(children: [
             const CircleAvatar(radius: 18, backgroundColor: Color(0xFF0EA5E9), child: Text('MV', style: TextStyle(color: Colors.white, fontSize: 12))),
