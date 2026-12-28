@@ -62,38 +62,27 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 5),
               const Text(
-                'Update your name and contact details.',
+                'Account details from your signed-in session.',
                 style: TextStyle(color: FleetColors.muted, fontSize: 12),
               ),
               const SizedBox(height: 18),
               const CircleAvatar(
                 radius: 28,
                 backgroundColor: Color(0xFFE0F2FE),
-                child: Text(
-                  'MV',
-                  style: TextStyle(
-                    color: FleetColors.blue,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                child: Icon(Icons.person_outline, color: FleetColors.blue),
               ),
               SizedBox(height: 16.h),
-              const _SettingsField(label: 'Full name', value: 'Marcus Vance'),
+              _SettingsField(
+                label: 'Full name',
+                value: AuthViewModel.currentUser?.name ?? '',
+              ),
               SizedBox(height: 12.h),
-              const _SettingsField(
+              _SettingsField(
                 label: 'Email address',
-                value: 'marcus.vance@example.com',
+                value: AuthViewModel.currentUser?.email ?? '',
               ),
               SizedBox(height: 12.h),
               const _SettingsField(label: 'Role', value: 'Administrator'),
-              SizedBox(height: 18.h),
-              const Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton(
-                  onPressed: null,
-                  child: Text('Save changes'),
-                ),
-              ),
             ],
           ),
         ),
@@ -207,6 +196,7 @@ class _SettingsField extends StatelessWidget {
       const SizedBox(height: 6),
       TextFormField(
         initialValue: value,
+        readOnly: true,
         decoration: const InputDecoration(
           isDense: true,
           border: OutlineInputBorder(),

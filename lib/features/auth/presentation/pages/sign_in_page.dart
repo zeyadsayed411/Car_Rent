@@ -397,7 +397,7 @@ class _SignInPageState extends State<SignInPage> {
                             decoration: InputDecoration(
                               hintText: _role == SignInRole.admin
                                   ? 'name@company.com'
-                                  : 'you@example.com',
+                                  : 'you@email.com',
                               prefixIcon: const Icon(Icons.mail_outline),
                               border: const OutlineInputBorder(),
                             ),
@@ -452,16 +452,6 @@ class _SignInPageState extends State<SignInPage> {
                                 hintText: 'Re-enter your password',
                                 prefixIcon: Icon(Icons.lock_outline),
                                 border: OutlineInputBorder(),
-                              ),
-                            ),
-                          ],
-                          if (!_isSignUp) ...[
-                            SizedBox(height: 12.h),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () {},
-                                child: const Text('Forgot password?'),
                               ),
                             ),
                           ],

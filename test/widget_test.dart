@@ -8,12 +8,26 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:car_rent/main.dart';
-import 'package:car_rent/features/auth/data/repositories/demo_auth_repository.dart';
 import 'package:car_rent/features/auth/domain/entities/app_user.dart';
 import 'package:car_rent/features/auth/domain/repositories/auth_repository.dart';
 import 'package:car_rent/features/auth/presentation/viewmodels/auth_view_model.dart';
 
 void main() {
+  setUp(() {
+    AuthViewModel.repository = _TestAuthRepository();
+    AuthViewModel.currentUser = null;
+  });
+
+  testWidgets('Missing Supabase setup shows a configuration message', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const SupabaseConfigurationRequiredApp());
+    expect(
+      find.textContaining('Supabase configuration is missing'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('Password visibility button shows and hides the password', (
     WidgetTester tester,
   ) async {
@@ -44,7 +58,7 @@ void main() {
     await tester.tap(find.text('New customer? Create an account'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'Alex Customer');
-    await tester.enterText(find.byType(TextField).at(1), 'alex@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'alex@carrent.test');
     await tester.enterText(find.byType(TextField).at(2), 'Customer123!');
     await tester.enterText(find.byType(TextField).at(3), 'Customer123!');
     await tester.ensureVisible(find.text('Create customer account'));
@@ -64,8 +78,8 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const FleetOpsApp());
-    await tester.enterText(find.byType(TextField).at(0), 'admin@fleetops.demo');
-    await tester.enterText(find.byType(TextField).at(1), 'Admin123!');
+    await tester.enterText(find.byType(TextField).at(0), 'owner@carrent.test');
+    await tester.enterText(find.byType(TextField).at(1), 'TestPassword123!');
     await tester.tap(find.text('Sign in to Admin'));
     await tester.pumpAndSettle();
 
@@ -92,21 +106,20 @@ void main() {
   ) async {
     await tester.pumpWidget(const FleetOpsApp());
     expect(find.text('Admin sign in'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(0), 'admin@fleetops.demo');
-    await tester.enterText(find.byType(TextField).at(1), 'Admin123!');
+    await tester.enterText(find.byType(TextField).at(0), 'owner@carrent.test');
+    await tester.enterText(find.byType(TextField).at(1), 'TestPassword123!');
     await tester.tap(find.text('Sign in to Admin'));
     await tester.pumpAndSettle();
     expect(find.text('Dashboard'), findsWidgets);
-    expect(find.text('Revenue Overview'), findsOneWidget);
-    expect(find.text('Recent Bookings'), findsOneWidget);
+    expect(find.text('No workspace activity yet'), findsOneWidget);
   });
 
   testWidgets('Admin can log out from account settings', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const FleetOpsApp());
-    await tester.enterText(find.byType(TextField).at(0), 'admin@fleetops.demo');
-    await tester.enterText(find.byType(TextField).at(1), 'Admin123!');
+    await tester.enterText(find.byType(TextField).at(0), 'owner@carrent.test');
+    await tester.enterText(find.byType(TextField).at(1), 'TestPassword123!');
     await tester.tap(find.text('Sign in to Admin'));
     await tester.pumpAndSettle();
 
@@ -133,18 +146,18 @@ void main() {
     await tester.tap(find.text('New customer? Create an account'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'Alex Customer');
-    await tester.enterText(find.byType(TextField).at(1), 'alex@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'alex@carrent.test');
     await tester.enterText(find.byType(TextField).at(2), 'Customer123!');
     await tester.enterText(find.byType(TextField).at(3), 'Customer123!');
     await tester.ensureVisible(find.text('Create customer account'));
     await tester.tap(find.text('Create customer account'));
     await tester.pumpAndSettle();
     expect(find.text('Find your next ride'), findsOneWidget);
-    expect(find.text('Recommended cars'), findsOneWidget);
+    expect(find.text('No cars available yet'), findsOneWidget);
   });
 }
 
-class _EmailConfirmationRepository extends DemoAuthRepository {
+class _EmailConfirmationRepository extends _TestAuthRepository {
   @override
   Future<AppUser> signUpCustomer({
     required String name,
@@ -160,4 +173,64 @@ class _EmailConfirmationRepository extends DemoAuthRepository {
     required String token,
   }) async =>
       AppUser(name: 'Alex Customer', email: email, role: AppRole.customer);
+}
+
+class _TestAuthRepository implements AuthRepository {
+  static const _adminEmail = 'owner@carrent.test';
+  static const _adminPassword = 'TestPassword123!';
+  final Map<String, ({String name, String password})> _customers = {};
+
+  @override
+  Future<AppUser> signIn({
+    required String email,
+    required String password,
+    required AppRole role,
+  }) async {
+    if (role == AppRole.admin &&
+        email == _adminEmail &&
+        password == _adminPassword) {
+      return const AppUser(
+        name: 'Workspace owner',
+        email: _adminEmail,
+        role: AppRole.admin,
+      );
+    }
+    final customer = _customers[email];
+    if (role == AppRole.customer && customer?.password == password) {
+      return AppUser(
+        name: customer!.name,
+        email: email,
+        role: AppRole.customer,
+      );
+    }
+    throw const AuthFailure(
+      'The email, password, or selected access type is incorrect.',
+    );
+  }
+
+  @override
+  Future<AppUser> signUpCustomer({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    if (_customers.containsKey(email)) {
+      throw const AuthFailure('An account already exists for this email.');
+    }
+    _customers[email] = (name: name, password: password);
+    return AppUser(name: name, email: email, role: AppRole.customer);
+  }
+
+  @override
+  Future<AppUser> verifyCustomerEmail({
+    required String email,
+    required String token,
+  }) async =>
+      AppUser(name: 'Alex Customer', email: email, role: AppRole.customer);
+
+  @override
+  Future<void> resendCustomerConfirmation({required String email}) async {}
+
+  @override
+  Future<void> signOut() async {}
 }

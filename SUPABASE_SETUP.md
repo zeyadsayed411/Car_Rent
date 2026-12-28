@@ -21,7 +21,7 @@ update public.profiles p
 set role = 'admin'
 from auth.users u
 where p.id = u.id
-  and u.email = 'admin@example.com';
+  and u.email = 'admin@your-email.com';
 ```
 
 This manual dashboard step is the current admin-invite workflow. The admin does not need a Supabase dashboard account; the invitation is emailed to their normal Gmail or work email. A company domain is optional.
@@ -34,4 +34,4 @@ The local-only `supabase.local.json` contains the project URL and publishable ke
 .\tool\run_with_supabase.ps1
 ```
 
-Without the local file, the app uses the in-memory demo auth repository.
+If the local file is missing, the app displays a Supabase configuration error and does not allow sign-in.

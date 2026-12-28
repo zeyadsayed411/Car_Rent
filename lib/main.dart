@@ -18,14 +18,60 @@ const _supabasePublishableKey = String.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
+  if (_supabaseUrl.isEmpty || _supabasePublishableKey.isEmpty) {
+    runApp(const SupabaseConfigurationRequiredApp());
+    return;
+  }
+  try {
     await Supabase.initialize(
       url: _supabaseUrl,
       publishableKey: _supabasePublishableKey,
     );
     AuthViewModel.repository = SupabaseAuthRepository(Supabase.instance.client);
+  } catch (error) {
+    runApp(SupabaseStartupErrorApp(message: error.toString()));
+    return;
   }
   runApp(const FleetOpsApp());
+}
+
+class SupabaseConfigurationRequiredApp extends StatelessWidget {
+  const SupabaseConfigurationRequiredApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => const MaterialApp(
+    home: Scaffold(
+      body: Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Supabase configuration is missing. Create the local config and start the app with tool/run_with_supabase.ps1.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class SupabaseStartupErrorApp extends StatelessWidget {
+  const SupabaseStartupErrorApp({required this.message, super.key});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    home: Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'Could not connect to Supabase.\n$message',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class FleetOpsApp extends StatelessWidget {

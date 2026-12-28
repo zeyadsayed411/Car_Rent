@@ -1,6 +1,6 @@
 param(
-    [Parameter(ValueFromRemainingArguments = $true)]
-    [string[]] $FlutterArgs
+    [Alias('d', 'device-id')]
+    [string] $DeviceId
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,9 +14,14 @@ if ([string]::IsNullOrWhiteSpace($config.url) -or [string]::IsNullOrWhiteSpace($
     throw 'supabase.local.json must contain url and publishableKey.'
 }
 
-$defines = @(
+$flutterArguments = @(
+    'run',
     "--dart-define=SUPABASE_URL=$($config.url)",
     "--dart-define=SUPABASE_PUBLISHABLE_KEY=$($config.publishableKey)"
 )
-& flutter run @defines @FlutterArgs
+if (-not [string]::IsNullOrWhiteSpace($DeviceId)) {
+    $flutterArguments += @('--device-id', $DeviceId)
+}
+
+& flutter @flutterArguments
 exit $LASTEXITCODE
