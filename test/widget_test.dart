@@ -68,6 +68,29 @@ void main() {
     expect(find.text('Recent Bookings'), findsOneWidget);
   });
 
+  testWidgets('Admin can log out from account settings', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const FleetOpsApp());
+    await tester.enterText(find.byType(TextField).at(0), 'admin@fleetops.demo');
+    await tester.enterText(find.byType(TextField).at(1), 'Admin123!');
+    await tester.tap(find.text('Sign in to Admin'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.settings_outlined).first);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Sign out of your administrator account on this device.'),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(find.text('Log out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Admin sign in'), findsOneWidget);
+  });
+
   testWidgets('Customer can create an account and open the portal', (
     WidgetTester tester,
   ) async {
