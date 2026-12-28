@@ -1,27 +1,20 @@
 # Supabase Auth setup
 
-The Supabase project is `Car_Rent` (`bxiuvekbxwzznfzhgxoq`) in **Central EU (Frankfurt)**, the closest available region to Egypt in the project creation screen. The Flutter client uses its public publishable key; the database password and any secret/service-role key must never go in the app or repository.
+The Supabase project is `Car_Rent` (`bxiuvekbxwzznfzhgxoq`) in Central EU (Frankfurt). The profile/role migration is `supabase/migrations/202612250001_profiles_and_roles.sql` and has already been applied.
 
-The profile/role schema and signup trigger are in `supabase/migrations/202612250001_profiles_and_roles.sql`; that migration has already been applied to the project.
+## Customer email confirmation
 
-## Run against Supabase
+Public sign-up always creates a customer. Keep Confirm email enabled in Supabase Dashboard → Authentication → Sign In / Providers → Email. The app asks the customer for the 6-digit code sent to their email before opening the customer portal.
 
-The local-only `supabase.local.json` file holds the project URL and publishable key and is ignored by Git. Use the helper to run Flutter with those values:
+To use a code instead of only a confirmation link, update the Confirm signup template in Supabase Dashboard → Authentication → Emails → Templates and include `{{ .Token }}` in the message. Keep `{{ .ConfirmationURL }}` as an alternate link if desired.
 
-```powershell
-.\tool\run_with_supabase.ps1
-```
+Supabase's default email sender is for project-team testing and does not deliver to arbitrary customer Gmail addresses. Configure a custom SMTP provider under Authentication → SMTP Settings before inviting or confirming real users. Put SMTP credentials only in the Supabase dashboard, never in Flutter or GitHub.
 
-Pass Flutter options after the script when needed, for example `.\tool\run_with_supabase.ps1 -d windows` or `.\tool\run_with_supabase.ps1 -d emulator-5554`.
+## Admin accounts
 
-Without the local file, `flutter run` uses the in-memory demo auth repository.
+There is no public admin sign-up. The Admin option on the app is sign-in only and explains that access is invite-only.
 
-## Administrator account
-
-Public signup always creates a customer profile. To create an administrator safely:
-
-1. Create the admin user from Supabase Dashboard → Authentication → Users → Add user.
-2. In SQL Editor, replace the email in this query and run it:
+For the current setup, the workspace owner provisions each admin from Supabase Dashboard → Authentication → Users → Add user → Send invitation. Invite the exact email the person will use. After the invite is accepted and the user appears in Auth, promote that user's profile in SQL Editor:
 
 ```sql
 update public.profiles p
@@ -31,4 +24,14 @@ where p.id = u.id
   and u.email = 'admin@example.com';
 ```
 
-Do not add admin role selection to public signup.
+This manual dashboard step is the current admin-invite workflow. The admin does not need a Supabase dashboard account; the invitation is emailed to their normal Gmail or work email. A company domain is optional.
+
+## Run against Supabase
+
+The local-only `supabase.local.json` contains the project URL and publishable key and is ignored by Git. Run:
+
+```powershell
+.\tool\run_with_supabase.ps1
+```
+
+Without the local file, the app uses the in-memory demo auth repository.

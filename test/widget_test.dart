@@ -8,6 +8,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:car_rent/main.dart';
+import 'package:car_rent/features/auth/data/repositories/demo_auth_repository.dart';
+import 'package:car_rent/features/auth/domain/entities/app_user.dart';
+import 'package:car_rent/features/auth/domain/repositories/auth_repository.dart';
+import 'package:car_rent/features/auth/presentation/viewmodels/auth_view_model.dart';
 
 void main() {
   testWidgets('Password visibility button shows and hides the password', (
@@ -25,6 +29,35 @@ void main() {
     await tester.tap(find.byTooltip('Hide password'));
     await tester.pump();
     expect(tester.widget<TextField>(passwordField).obscureText, isTrue);
+  });
+
+  testWidgets('Customer signup asks for email code before opening the portal', (
+    WidgetTester tester,
+  ) async {
+    final previousRepository = AuthViewModel.repository;
+    AuthViewModel.repository = _EmailConfirmationRepository();
+    addTearDown(() => AuthViewModel.repository = previousRepository);
+
+    await tester.pumpWidget(const FleetOpsApp());
+    await tester.tap(find.text('Customer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New customer? Create an account'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Alex Customer');
+    await tester.enterText(find.byType(TextField).at(1), 'alex@example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'Customer123!');
+    await tester.enterText(find.byType(TextField).at(3), 'Customer123!');
+    await tester.ensureVisible(find.text('Create customer account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create customer account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Check your email'), findsOneWidget);
+    expect(find.text('Verify email and continue'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '123456');
+    await tester.tap(find.text('Verify email and continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your next ride'), findsOneWidget);
   });
 
   testWidgets('Admin sidebar selection follows the current page', (
@@ -109,4 +142,22 @@ void main() {
     expect(find.text('Find your next ride'), findsOneWidget);
     expect(find.text('Recommended cars'), findsOneWidget);
   });
+}
+
+class _EmailConfirmationRepository extends DemoAuthRepository {
+  @override
+  Future<AppUser> signUpCustomer({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    throw EmailConfirmationRequired(email);
+  }
+
+  @override
+  Future<AppUser> verifyCustomerEmail({
+    required String email,
+    required String token,
+  }) async =>
+      AppUser(name: 'Alex Customer', email: email, role: AppRole.customer);
 }
