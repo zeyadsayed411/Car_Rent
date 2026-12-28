@@ -10,7 +10,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:car_rent/main.dart';
 
 void main() {
-  testWidgets('Password visibility button shows and hides the password', (WidgetTester tester) async {
+  testWidgets('Password visibility button shows and hides the password', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const FleetOpsApp());
 
     final passwordField = find.byType(TextField).at(1);
@@ -25,7 +27,36 @@ void main() {
     expect(tester.widget<TextField>(passwordField).obscureText, isTrue);
   });
 
-  testWidgets('Admin can sign in and see the dashboard', (WidgetTester tester) async {
+  testWidgets('Admin sidebar selection follows the current page', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const FleetOpsApp());
+    await tester.enterText(find.byType(TextField).at(0), 'admin@fleetops.demo');
+    await tester.enterText(find.byType(TextField).at(1), 'Admin123!');
+    await tester.tap(find.text('Sign in to Admin'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.directions_car_outlined).first);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Manage your fleet, pricing and availability.'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<Icon>(find.byIcon(Icons.directions_car_outlined).first)
+          .color,
+      Colors.white,
+    );
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.grid_view_outlined).first).color,
+      isNot(Colors.white),
+    );
+  });
+
+  testWidgets('Admin can sign in and see the dashboard', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const FleetOpsApp());
     expect(find.text('Admin sign in'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(0), 'admin@fleetops.demo');
@@ -37,7 +68,9 @@ void main() {
     expect(find.text('Recent Bookings'), findsOneWidget);
   });
 
-  testWidgets('Customer can create an account and open the portal', (WidgetTester tester) async {
+  testWidgets('Customer can create an account and open the portal', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const FleetOpsApp());
     await tester.tap(find.text('Customer'));
     await tester.pumpAndSettle();

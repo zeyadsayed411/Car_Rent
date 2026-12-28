@@ -5,18 +5,24 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/auth/data/repositories/supabase_auth_repository.dart';
 import 'features/auth/presentation/viewmodels/auth_view_model.dart';
 import 'features/auth/presentation/pages/sign_in_page.dart';
+import 'features/dashboard/presentation/dashboard_page.dart';
 import 'features/cars/presentation/pages/cars_page.dart';
 import 'features/bookings/presentation/pages/bookings_page.dart';
 import 'features/customers/presentation/pages/customers_page.dart';
 import 'features/settings/presentation/pages/settings_page.dart';
 
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const _supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+const _supabasePublishableKey = String.fromEnvironment(
+  'SUPABASE_PUBLISHABLE_KEY',
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (_supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty) {
-    await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabasePublishableKey);
+    await Supabase.initialize(
+      url: _supabaseUrl,
+      publishableKey: _supabasePublishableKey,
+    );
     AuthViewModel.repository = SupabaseAuthRepository(Supabase.instance.client);
   }
   runApp(const FleetOpsApp());
@@ -27,21 +33,37 @@ class FleetOpsApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ScreenUtilInit(
-        designSize: const Size(1280, 1024),
-        minTextAdapt: true,
-        splitScreenMode: true,
-        builder: (context, child) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'FleetOps',
-        routes: {'/cars': (_) => const CarsPage(), '/bookings': (_) => const BookingsPage(), '/customers': (_) => const CustomersPage(), '/settings': (_) => const SettingsPage()},
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0369A1)),
-          scaffoldBackgroundColor: const Color(0xFFF7F9FB),
-          fontFamily: 'Arial',
-        ),
-        home: child,
+    designSize: const Size(1280, 1024),
+    minTextAdapt: true,
+    splitScreenMode: true,
+    builder: (context, child) => MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'FleetOps',
+      onGenerateRoute: (settings) {
+        final page = switch (settings.name) {
+          '/dashboard' => const DashboardPage(),
+          '/cars' => const CarsPage(),
+          '/bookings' => const BookingsPage(),
+          '/customers' => const CustomersPage(),
+          '/settings' => const SettingsPage(),
+          _ => null,
+        };
+        if (page == null) return null;
+        return PageRouteBuilder<void>(
+          settings: settings,
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (_, _, _) => page,
+        );
+      },
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0369A1)),
+        scaffoldBackgroundColor: const Color(0xFFF7F9FB),
+        fontFamily: 'Arial',
       ),
-        child: const SignInPage(),
-      );
+      home: child,
+    ),
+    child: const SignInPage(),
+  );
 }
