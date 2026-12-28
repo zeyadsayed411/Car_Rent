@@ -10,6 +10,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:car_rent/main.dart';
 
 void main() {
+  testWidgets('Password visibility button shows and hides the password', (WidgetTester tester) async {
+    await tester.pumpWidget(const FleetOpsApp());
+
+    final passwordField = find.byType(TextField).at(1);
+    expect(tester.widget<TextField>(passwordField).obscureText, isTrue);
+
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(tester.widget<TextField>(passwordField).obscureText, isFalse);
+
+    await tester.tap(find.byTooltip('Hide password'));
+    await tester.pump();
+    expect(tester.widget<TextField>(passwordField).obscureText, isTrue);
+  });
+
   testWidgets('Admin can sign in and see the dashboard', (WidgetTester tester) async {
     await tester.pumpWidget(const FleetOpsApp());
     expect(find.text('Admin sign in'), findsOneWidget);

@@ -21,6 +21,7 @@ class _SignInPageState extends State<SignInPage> {
   SignInRole _role = SignInRole.admin;
   bool _isSignUp = false;
   bool _isBusy = false;
+  bool _obscurePassword = true;
   String? _error;
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -117,7 +118,20 @@ class _SignInPageState extends State<SignInPage> {
                     SizedBox(height: 16.h),
                     Text('Password', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: FleetColors.ink)),
                     SizedBox(height: 7.h),
-                    TextField(controller: _passwordController, obscureText: true, decoration: const InputDecoration(hintText: 'Enter your password', prefixIcon: Icon(Icons.lock_outline), suffixIcon: Icon(Icons.visibility_outlined), border: OutlineInputBorder())),
+                    TextField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      decoration: InputDecoration(
+                        hintText: 'Enter your password',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        ),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
                     if (_role == SignInRole.customer && _isSignUp) ...[
                       SizedBox(height: 16.h),
                       Text('Confirm password', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: FleetColors.ink)),
