@@ -1,30 +1,63 @@
-# Supabase Auth setup
+# Supabase authentication and branch setup
 
-The Supabase project is `Car_Rent` (`bxiuvekbxwzznfzhgxoq`) in Central EU (Frankfurt). The profile/role migration is `supabase/migrations/202612250001_profiles_and_roles.sql` and has already been applied.
+The app has Admin and Employee roles. There is no public sign-up. The owner provisions the first company admin; an admin creates employee accounts from the Employees page.
 
-## Customer email confirmation
+## Apply the company and staff migration
 
-Public sign-up always creates a customer. Keep Confirm email enabled in Supabase Dashboard → Authentication → Sign In / Providers → Email. The app asks the customer for the 6-digit code sent to their email before opening the customer portal.
+The Supabase CLI is not currently installed in this environment. Install Node.js 20 or newer with npm, then run the CLI through `npx` from the project folder. Initialize the existing Supabase folder if it does not yet contain a CLI config, sign in, and link this folder to the intended project:
 
-To use a code instead of only a confirmation link, update the Confirm signup template in Supabase Dashboard → Authentication → Emails → Templates and include `{{ .Token }}` in the message. Keep `{{ .ConfirmationURL }}` as an alternate link if desired.
-
-Supabase's default email sender is for project-team testing and does not deliver to arbitrary customer Gmail addresses. Configure a custom SMTP provider under Authentication → SMTP Settings before inviting or confirming real users. Put SMTP credentials only in the Supabase dashboard, never in Flutter or GitHub.
-
-## Admin accounts
-
-There is no public admin sign-up. The Admin option on the app is sign-in only and explains that access is invite-only.
-
-For the current setup, the workspace owner provisions each admin from Supabase Dashboard → Authentication → Users → Add user → Send invitation. Invite the exact email the person will use. After the invite is accepted and the user appears in Auth, promote that user's profile in SQL Editor:
-
-```sql
-update public.profiles p
-set role = 'admin'
-from auth.users u
-where p.id = u.id
-  and u.email = 'admin@your-email.com';
+```powershell
+npx --yes supabase@latest --version
+npx --yes supabase@latest init
+npx --yes supabase@latest login
+npx --yes supabase@latest link --project-ref YOUR_PROJECT_REF
 ```
 
-This manual dashboard step is the current admin-invite workflow. The admin does not need a Supabase dashboard account; the invitation is emailed to their normal Gmail or work email. A company domain is optional.
+Then review and apply the pending migrations (company/staff setup and the cars table that stores Cloudinary image references) to the hosted project:
+
+```powershell
+npx --yes supabase@latest db push --dry-run --remote
+npx --yes supabase@latest db push --remote
+```
+
+## Create the first company, branch, and admin
+
+1. In Supabase Dashboard → Authentication → Users, add/invite the admin’s real email and have them accept the invite/set a password.
+2. In SQL Editor, create a company and one or more branches, then attach the Auth user to the company as admin. Replace the example values with real values. Branch codes must be unique across the whole app.
+
+```sql
+with new_company as (
+  insert into public.companies (name)
+  values ('Example Rental Company')
+  returning id
+), new_branch as (
+  insert into public.branches (company_id, name, branch_code)
+  select id, 'Main Branch', 'EXAMPLE-01' from new_company
+  returning id, company_id
+)
+insert into public.company_memberships
+  (user_id, company_id, branch_id, username, auth_login_email, role, display_name)
+select u.id, b.company_id, null, 'companyadmin', lower(u.email), 'admin', 'Company Admin'
+from auth.users u
+cross join new_branch b
+where lower(u.email) = lower('admin@example.com');
+```
+
+An admin signs in with Gmail or username and the branch code. An employee signs in with username and password only; the globally unique username resolves their company and branch automatically. The employee’s branch assignment is stored in `company_memberships`.
+
+## Deploy the trusted sign-in and staff functions
+
+Deploy these functions to the same Supabase project. The service role key stays in Supabase and is never placed in the Flutter app:
+
+```powershell
+npx --yes supabase@latest functions deploy username-login
+npx --yes supabase@latest functions deploy create-employee
+npx --yes supabase@latest functions deploy complete-password-change
+```
+
+The admin creates an employee by entering a name, unique username, and branch code. A temporary password is generated and shown once. The employee must change it on first sign-in. Admins can see employee sign-in, last-seen, and explicit sign-out timestamps. If the app closes or loses connection without signing out, there is no reliable exact logout time; the page labels that session accordingly.
+
+Supabase's default email sender is for project-team testing. If admins need invitation email delivery to arbitrary Gmail addresses, configure a custom SMTP provider under Authentication → SMTP Settings. Keep SMTP credentials only in Supabase, never in Flutter or GitHub.
 
 ## Run against Supabase
 
@@ -34,4 +67,32 @@ The local-only `supabase.local.json` contains the project URL and publishable ke
 .\tool\run_with_supabase.ps1
 ```
 
+Build a debug Windows executable or Android APK with the local Supabase configuration:
+
+```powershell
+.\tool\build_with_supabase.ps1 -Target windows
+.\tool\build_with_supabase.ps1 -Target apk
+```
+
 If the local file is missing, the app displays a Supabase configuration error and does not allow sign-in.
+
+## Car photos with Cloudinary
+
+Car image files are uploaded to Cloudinary. Supabase should store each returned `secure_url` and `public_id` alongside the related car record; do not store image bytes or a Cloudinary API secret in Flutter.
+
+Create an unsigned image upload preset in Cloudinary and restrict it to JPG, JPEG, PNG and WebP. Apply an incoming resize/quality limit in the preset. The current Flutter upload flow also rejects files larger than 10 MB. Unsigned presets are visible in the app, so use a restricted preset and monitor Cloudinary's free-plan credits.
+
+Add these optional keys to the ignored local `supabase.local.json`:
+
+```json
+{
+  "cloudinaryCloudName": "your-cloud-name",
+  "cloudinaryUnsignedUploadPreset": "your-restricted-preset"
+}
+```
+
+The run script passes these values as Dart defines. When a car is saved, `public.cars.image_url` stores Cloudinary's secure URL and `public.cars.image_public_id` stores its `public_id`; the app uses the URL to show the photo. A signed upload through a Supabase Edge Function is the stronger option before production use; keep its Cloudinary API secret in function secrets only.
+
+The cars table is created by `supabase/migrations/202612300003_cars_cloudinary_images.sql`. Apply that migration to the hosted project before using **Add car**. Reads are scoped to the signed-in user's company and branch, and only admins can add cars.
+
+Staff-created customer bookings are stored by `supabase/migrations/202612300004_bookings.sql`. The migration lets admins and employees create reservations in their branch and prevents overlapping confirmed bookings for the same car. Apply it before using **Add booking**.

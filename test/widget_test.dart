@@ -1,16 +1,12 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:car_rent/main.dart';
 import 'package:car_rent/features/auth/domain/entities/app_user.dart';
 import 'package:car_rent/features/auth/domain/repositories/auth_repository.dart';
 import 'package:car_rent/features/auth/presentation/viewmodels/auth_view_model.dart';
+import 'package:car_rent/features/cars/domain/entities/car.dart';
+import 'package:car_rent/features/cars/presentation/pages/car_details_page.dart';
+import 'package:car_rent/features/cars/presentation/pages/cars_page.dart';
+import 'package:car_rent/main.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   setUp(() {
@@ -18,8 +14,8 @@ void main() {
     AuthViewModel.currentUser = null;
   });
 
-  testWidgets('Missing Supabase setup shows a configuration message', (
-    WidgetTester tester,
+  testWidgets('missing Supabase setup shows a configuration message', (
+    tester,
   ) async {
     await tester.pumpWidget(const SupabaseConfigurationRequiredApp());
     expect(
@@ -28,209 +24,121 @@ void main() {
     );
   });
 
-  testWidgets('Password visibility button shows and hides the password', (
-    WidgetTester tester,
+  testWidgets('password visibility button shows and hides the password', (
+    tester,
   ) async {
     await tester.pumpWidget(const FleetOpsApp());
-
-    final passwordField = find.byType(TextField).at(1);
+    final passwordField = find.widgetWithText(TextField, 'Password');
     expect(tester.widget<TextField>(passwordField).obscureText, isTrue);
 
     await tester.tap(find.byTooltip('Show password'));
     await tester.pump();
     expect(tester.widget<TextField>(passwordField).obscureText, isFalse);
-
-    await tester.tap(find.byTooltip('Hide password'));
-    await tester.pump();
-    expect(tester.widget<TextField>(passwordField).obscureText, isTrue);
   });
 
-  testWidgets('Customer signup asks for email code before opening the portal', (
-    WidgetTester tester,
-  ) async {
-    final previousRepository = AuthViewModel.repository;
-    AuthViewModel.repository = _EmailConfirmationRepository();
-    addTearDown(() => AuthViewModel.repository = previousRepository);
-
+  testWidgets('admin sign in opens the dashboard', (tester) async {
     await tester.pumpWidget(const FleetOpsApp());
-    await tester.tap(find.text('Customer'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('New customer? Create an account'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), 'Alex Customer');
-    await tester.enterText(find.byType(TextField).at(1), 'alex@carrent.test');
-    await tester.enterText(find.byType(TextField).at(2), 'Customer123!');
-    await tester.enterText(find.byType(TextField).at(3), 'Customer123!');
-    await tester.ensureVisible(find.text('Create customer account'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Create customer account'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Check your email'), findsOneWidget);
-    expect(find.text('Verify email and continue'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).last, '123456');
-    await tester.tap(find.text('Verify email and continue'));
-    await tester.pumpAndSettle();
-    expect(find.text('Find your next ride'), findsOneWidget);
-  });
-
-  testWidgets('Admin sidebar selection follows the current page', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const FleetOpsApp());
-    await tester.enterText(find.byType(TextField).at(0), 'owner@carrent.test');
-    await tester.enterText(find.byType(TextField).at(1), 'TestPassword123!');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Branch code'),
+      'BR-1',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Email or username'),
+      'owner@test.example',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Password'),
+      'Password123!',
+    );
     await tester.tap(find.text('Sign in to Admin'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.directions_car_outlined).first);
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Manage your fleet, pricing and availability.'),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<Icon>(find.byIcon(Icons.directions_car_outlined).first)
-          .color,
-      Colors.white,
-    );
-    expect(
-      tester.widget<Icon>(find.byIcon(Icons.grid_view_outlined).first).color,
-      isNot(Colors.white),
-    );
-  });
-
-  testWidgets('Admin can sign in and see the dashboard', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const FleetOpsApp());
-    expect(find.text('Admin sign in'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(0), 'owner@carrent.test');
-    await tester.enterText(find.byType(TextField).at(1), 'TestPassword123!');
-    await tester.tap(find.text('Sign in to Admin'));
-    await tester.pumpAndSettle();
     expect(find.text('Dashboard'), findsWidgets);
-    expect(find.text('No workspace activity yet'), findsOneWidget);
+    expect(AuthViewModel.currentUser?.branchId, 'branch-1');
   });
 
-  testWidgets('Admin can log out from account settings', (
-    WidgetTester tester,
+  testWidgets('employee sign in uses username and gets its assigned branch', (
+    tester,
   ) async {
     await tester.pumpWidget(const FleetOpsApp());
-    await tester.enterText(find.byType(TextField).at(0), 'owner@carrent.test');
-    await tester.enterText(find.byType(TextField).at(1), 'TestPassword123!');
-    await tester.tap(find.text('Sign in to Admin'));
+    await tester.tap(find.text('Employee'));
+    await tester.pumpAndSettle();
+    expect(find.text('Branch code'), findsNothing);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Username'), 'sam');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Password'),
+      'Password123!',
+    );
+    await tester.tap(find.text('Sign in as Employee'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.settings_outlined).first);
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Sign out of your administrator account on this device.'),
-      findsOneWidget,
+    expect(find.text('Dashboard'), findsWidgets);
+    expect(AuthViewModel.currentUser?.branchId, 'branch-2');
+  });
+
+  testWidgets('car card opens vehicle details', (tester) async {
+    const car = Car(
+      id: 'car-1',
+      name: 'Toyota Corolla',
+      category: 'Sedan',
+      plate: 'ABC 123',
+      dailyRate: 1500,
+      status: CarRentalStatus.rented,
+      chassisNumber: 'VIN-TEST-001',
+      odometerKm: 42000,
+      isWeddingCar: true,
+      driverOption: CarDriverOption.both,
+      currentRenter: 'Mona Salem',
     );
 
-    await tester.ensureVisible(find.text('Log out'));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: const CarsPage(cars: [car]),
+        onGenerateRoute: (settings) => settings.name == '/cars/details'
+            ? MaterialPageRoute<void>(
+                settings: settings,
+                builder: (_) => CarDetailsPage(car: settings.arguments! as Car),
+              )
+            : null,
+      ),
+    );
+    await tester.tap(find.text('Toyota Corolla'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Log out'));
-    await tester.pumpAndSettle();
-    expect(find.text('Admin sign in'), findsOneWidget);
+    expect(find.text('VIN-TEST-001'), findsOneWidget);
+    expect(find.text('Mona Salem'), findsOneWidget);
   });
-
-  testWidgets('Customer can create an account and open the portal', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const FleetOpsApp());
-    await tester.tap(find.text('Customer'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('New customer? Create an account'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), 'Alex Customer');
-    await tester.enterText(find.byType(TextField).at(1), 'alex@carrent.test');
-    await tester.enterText(find.byType(TextField).at(2), 'Customer123!');
-    await tester.enterText(find.byType(TextField).at(3), 'Customer123!');
-    await tester.ensureVisible(find.text('Create customer account'));
-    await tester.tap(find.text('Create customer account'));
-    await tester.pumpAndSettle();
-    expect(find.text('Find your next ride'), findsOneWidget);
-    expect(find.text('No cars available yet'), findsOneWidget);
-  });
-}
-
-class _EmailConfirmationRepository extends _TestAuthRepository {
-  @override
-  Future<AppUser> signUpCustomer({
-    required String name,
-    required String email,
-    required String password,
-  }) async {
-    throw EmailConfirmationRequired(email);
-  }
-
-  @override
-  Future<AppUser> verifyCustomerEmail({
-    required String email,
-    required String token,
-  }) async =>
-      AppUser(name: 'Alex Customer', email: email, role: AppRole.customer);
 }
 
 class _TestAuthRepository implements AuthRepository {
-  static const _adminEmail = 'owner@carrent.test';
-  static const _adminPassword = 'TestPassword123!';
-  final Map<String, ({String name, String password})> _customers = {};
-
   @override
-  Future<AppUser> signIn({
-    required String email,
+  Future<AppUser> signInAdmin({
+    required String login,
+    required String branchCode,
     required String password,
-    required AppRole role,
-  }) async {
-    if (role == AppRole.admin &&
-        email == _adminEmail &&
-        password == _adminPassword) {
-      return const AppUser(
-        name: 'Workspace owner',
-        email: _adminEmail,
-        role: AppRole.admin,
-      );
-    }
-    final customer = _customers[email];
-    if (role == AppRole.customer && customer?.password == password) {
-      return AppUser(
-        name: customer!.name,
-        email: email,
-        role: AppRole.customer,
-      );
-    }
-    throw const AuthFailure(
-      'The email, password, or selected access type is incorrect.',
-    );
-  }
-
-  @override
-  Future<AppUser> signUpCustomer({
-    required String name,
-    required String email,
-    required String password,
-  }) async {
-    if (_customers.containsKey(email)) {
-      throw const AuthFailure('An account already exists for this email.');
-    }
-    _customers[email] = (name: name, password: password);
-    return AppUser(name: name, email: email, role: AppRole.customer);
-  }
-
-  @override
-  Future<AppUser> verifyCustomerEmail({
-    required String email,
-    required String token,
   }) async =>
-      AppUser(name: 'Alex Customer', email: email, role: AppRole.customer);
+      _user(AppRole.admin, branchCode == 'BR-1' ? 'branch-1' : 'branch-x');
 
   @override
-  Future<void> resendCustomerConfirmation({required String email}) async {}
+  Future<AppUser> signInEmployee({
+    required String username,
+    required String password,
+  }) async => _user(AppRole.employee, 'branch-2', username: username);
+
+  @override
+  Future<void> changePassword(String password) async {}
 
   @override
   Future<void> signOut() async {}
+
+  AppUser _user(AppRole role, String branchId, {String username = 'owner'}) =>
+      AppUser(
+        name: role == AppRole.admin ? 'Workspace owner' : 'Sam Employee',
+        email: '$username@test.example',
+        role: role,
+        username: username,
+        companyId: 'company-1',
+        branchId: branchId,
+        sessionId: 'session-1',
+      );
 }

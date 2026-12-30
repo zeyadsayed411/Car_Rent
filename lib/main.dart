@@ -7,8 +7,10 @@ import 'features/auth/presentation/viewmodels/auth_view_model.dart';
 import 'features/auth/presentation/pages/sign_in_page.dart';
 import 'features/dashboard/presentation/dashboard_page.dart';
 import 'features/cars/presentation/pages/cars_page.dart';
+import 'features/cars/presentation/pages/car_details_page.dart';
+import 'features/cars/domain/entities/car.dart';
 import 'features/bookings/presentation/pages/bookings_page.dart';
-import 'features/customers/presentation/pages/customers_page.dart';
+import 'features/employees/presentation/pages/employees_page.dart';
 import 'features/settings/presentation/pages/settings_page.dart';
 
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -86,11 +88,20 @@ class FleetOpsApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'FleetOps',
       onGenerateRoute: (settings) {
+        if (settings.name == '/cars/details' && settings.arguments is Car) {
+          return PageRouteBuilder<void>(
+            settings: settings,
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (_, _, _) =>
+                CarDetailsPage(car: settings.arguments! as Car),
+          );
+        }
         final page = switch (settings.name) {
           '/dashboard' => const DashboardPage(),
           '/cars' => const CarsPage(),
           '/bookings' => const BookingsPage(),
-          '/customers' => const CustomersPage(),
+          '/employees' => const EmployeesPage(),
           '/settings' => const SettingsPage(),
           _ => null,
         };

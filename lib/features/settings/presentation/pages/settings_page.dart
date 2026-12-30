@@ -2,6 +2,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/fleet_theme.dart';
+import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/presentation/pages/sign_in_page.dart';
 import '../../../auth/presentation/viewmodels/auth_view_model.dart';
 import '../../../shared/presentation/admin_page_shell.dart';
@@ -82,7 +83,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 value: AuthViewModel.currentUser?.email ?? '',
               ),
               SizedBox(height: 12.h),
-              const _SettingsField(label: 'Role', value: 'Administrator'),
+              _SettingsField(
+                label: 'Role',
+                value: AuthViewModel.currentUser?.role == AppRole.admin
+                    ? 'Administrator'
+                    : 'Employee',
+              ),
             ],
           ),
         ),
@@ -107,7 +113,7 @@ class _SettingsPageState extends State<SettingsPage> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text('New booking requests'),
-                subtitle: Text('Get notified when a customer requests a car.'),
+                subtitle: Text('Get notified when a booking is created.'),
                 value: true,
                 onChanged: null,
               ),
@@ -136,7 +142,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Sign out of your administrator account on this device.',
+                'Sign out of your account on this device.',
                 style: TextStyle(color: FleetColors.muted, fontSize: 12),
               ),
               if (_signOutError != null) ...[

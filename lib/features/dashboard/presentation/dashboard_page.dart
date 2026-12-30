@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../core/theme/fleet_theme.dart';
 import '../../../shared/widgets/surface_card.dart';
+import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/viewmodels/auth_view_model.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -14,6 +15,7 @@ class DashboardPage extends StatelessWidget {
     builder: (context, box) {
       final mobile = box.maxWidth < Breakpoints.mobile;
       final compact = box.maxWidth < Breakpoints.desktop;
+      final isAdmin = AuthViewModel.currentUser?.role == AppRole.admin;
       return Scaffold(
         drawer: mobile
             ? const Drawer(
@@ -27,26 +29,27 @@ class DashboardPage extends StatelessWidget {
                     _goToAdminRoute(context, switch (index) {
                       1 => '/cars',
                       2 => '/bookings',
-                      3 => '/customers',
+                      3 => '/employees',
                       _ => '/dashboard',
                     }),
-                destinations: const [
-                  NavigationDestination(
+                destinations: [
+                  const NavigationDestination(
                     icon: Icon(Icons.grid_view_outlined),
                     label: 'Home',
                   ),
-                  NavigationDestination(
+                  const NavigationDestination(
                     icon: Icon(Icons.directions_car_outlined),
                     label: 'Cars',
                   ),
-                  NavigationDestination(
+                  const NavigationDestination(
                     icon: Icon(Icons.calendar_month_outlined),
                     label: 'Bookings',
                   ),
-                  NavigationDestination(
-                    icon: Icon(Icons.people_outline),
-                    label: 'People',
-                  ),
+                  if (isAdmin)
+                    const NavigationDestination(
+                      icon: Icon(Icons.people_outline),
+                      label: 'Employees',
+                    ),
                 ],
               )
             : null,
@@ -174,13 +177,14 @@ class FleetSidebar extends StatelessWidget {
             compact: compact,
             onTap: () => _goToAdminRoute(context, '/bookings'),
           ),
-          _NavTile(
-            icon: Icons.people_outline,
-            label: 'Customers',
-            selected: activeRoute == '/customers',
-            compact: compact,
-            onTap: () => _goToAdminRoute(context, '/customers'),
-          ),
+          if (AuthViewModel.currentUser?.role == AppRole.admin)
+            _NavTile(
+              icon: Icons.people_outline,
+              label: 'Employees',
+              selected: activeRoute == '/employees',
+              compact: compact,
+              onTap: () => _goToAdminRoute(context, '/employees'),
+            ),
           const Spacer(),
           if (!compact)
             const Padding(

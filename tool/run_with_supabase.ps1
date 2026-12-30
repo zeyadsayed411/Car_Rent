@@ -19,6 +19,12 @@ $flutterArguments = @(
     "--dart-define=SUPABASE_URL=$($config.url)",
     "--dart-define=SUPABASE_PUBLISHABLE_KEY=$($config.publishableKey)"
 )
+if (-not [string]::IsNullOrWhiteSpace($config.cloudinaryCloudName)) {
+    $flutterArguments += "--dart-define=CLOUDINARY_CLOUD_NAME=$($config.cloudinaryCloudName)"
+}
+if (-not [string]::IsNullOrWhiteSpace($config.cloudinaryUnsignedUploadPreset)) {
+    $flutterArguments += "--dart-define=CLOUDINARY_UNSIGNED_UPLOAD_PRESET=$($config.cloudinaryUnsignedUploadPreset)"
+}
 if (-not [string]::IsNullOrWhiteSpace($DeviceId)) {
     $flutterArguments += @('--device-id', $DeviceId)
 }

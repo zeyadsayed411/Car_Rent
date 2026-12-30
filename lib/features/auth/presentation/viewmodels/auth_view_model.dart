@@ -18,46 +18,32 @@ class AuthViewModel {
     currentUser = null;
   }
 
-  Future<AppUser> signIn({
-    required String email,
-    required String password,
-    required AppRole role,
-  }) async {
-    final user = await _repository.signIn(
-      email: email,
-      password: password,
-      role: role,
-    );
-    currentUser = user;
-    return user;
-  }
-
-  Future<AppUser> signUpCustomer({
-    required String name,
-    required String email,
+  Future<AppUser> signInAdmin({
+    required String login,
+    required String branchCode,
     required String password,
   }) async {
-    final user = await _repository.signUpCustomer(
-      name: name,
-      email: email,
+    final user = await _repository.signInAdmin(
+      login: login,
+      branchCode: branchCode,
       password: password,
     );
     currentUser = user;
     return user;
   }
 
-  Future<AppUser> verifyCustomerEmail({
-    required String email,
-    required String token,
+  Future<AppUser> signInEmployee({
+    required String username,
+    required String password,
   }) async {
-    final user = await _repository.verifyCustomerEmail(
-      email: email,
-      token: token,
+    final user = await _repository.signInEmployee(
+      username: username,
+      password: password,
     );
     currentUser = user;
     return user;
   }
 
-  Future<void> resendCustomerConfirmation({required String email}) =>
-      _repository.resendCustomerConfirmation(email: email);
+  Future<void> changePassword(String password) =>
+      _repository.changePassword(password);
 }

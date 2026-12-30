@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/responsive/breakpoints.dart';
 import '../../../core/theme/fleet_theme.dart';
+import '../../auth/domain/entities/app_user.dart';
+import '../../auth/presentation/viewmodels/auth_view_model.dart';
 import '../../dashboard/presentation/dashboard_page.dart';
 
 class AdminPageShell extends StatelessWidget {
@@ -18,7 +20,8 @@ class AdminPageShell extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final mobile = constraints.maxWidth < Breakpoints.mobile;
-      final activeRoute = ModalRoute.of(context)?.settings.name ?? '/dashboard';
+      final routeName = ModalRoute.of(context)?.settings.name ?? '/dashboard';
+      final activeRoute = routeName.startsWith('/cars') ? '/cars' : routeName;
       return Scaffold(
         drawer: mobile
             ? Drawer(
@@ -77,10 +80,11 @@ class AdminBottomNavigation extends StatelessWidget {
   final String activeRoute;
   @override
   Widget build(BuildContext context) {
+    final isAdmin = AuthViewModel.currentUser?.role == AppRole.admin;
     final selectedIndex = switch (activeRoute) {
       '/cars' => 1,
       '/bookings' => 2,
-      '/customers' => 3,
+      '/employees' when isAdmin => 3,
       _ => 0,
     };
     return NavigationBar(
@@ -89,28 +93,29 @@ class AdminBottomNavigation extends StatelessWidget {
         final page = switch (index) {
           1 => '/cars',
           2 => '/bookings',
-          3 => '/customers',
+          3 when isAdmin => '/employees',
           _ => '/dashboard',
         };
         if (page != activeRoute) Navigator.pushReplacementNamed(context, page);
       },
-      destinations: const [
-        NavigationDestination(
+      destinations: [
+        const NavigationDestination(
           icon: Icon(Icons.grid_view_outlined),
           label: 'Home',
         ),
-        NavigationDestination(
+        const NavigationDestination(
           icon: Icon(Icons.directions_car_outlined),
           label: 'Cars',
         ),
-        NavigationDestination(
+        const NavigationDestination(
           icon: Icon(Icons.calendar_month_outlined),
           label: 'Bookings',
         ),
-        NavigationDestination(
-          icon: Icon(Icons.people_outline),
-          label: 'People',
-        ),
+        if (isAdmin)
+          const NavigationDestination(
+            icon: Icon(Icons.people_outline),
+            label: 'Employees',
+          ),
       ],
     );
   }

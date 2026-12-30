@@ -1,14 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/fleet_theme.dart';
 import '../../../dashboard/presentation/dashboard_page.dart';
-import '../../../customer_portal/presentation/pages/customer_home_page.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../viewmodels/auth_view_model.dart';
-
-enum SignInRole { admin, customer }
+import 'change_password_page.dart';
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key});
@@ -18,131 +16,64 @@ class SignInPage extends StatefulWidget {
 }
 
 class _SignInPageState extends State<SignInPage> {
-  SignInRole _role = SignInRole.admin;
-  bool _isSignUp = false;
+  AppRole _role = AppRole.admin;
   bool _isBusy = false;
   bool _obscurePassword = true;
-  bool _awaitingEmailConfirmation = false;
   String? _error;
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
+  final _loginController = TextEditingController();
+  final _branchCodeController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _confirmController = TextEditingController();
-  final _confirmationCodeController = TextEditingController();
   final _auth = AuthViewModel();
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
+    _loginController.dispose();
+    _branchCodeController.dispose();
     _passwordController.dispose();
-    _confirmController.dispose();
-    _confirmationCodeController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    final email = _emailController.text.trim();
+    final login = _loginController.text.trim();
+    final branchCode = _branchCodeController.text.trim();
     final password = _passwordController.text;
-    final emailLooksValid = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-        .hasMatch(email);
-    if (!emailLooksValid) {
-      setState(() => _error = 'Enter a valid email address.');
+    if (login.isEmpty) {
+      setState(
+        () => _error = _role == AppRole.admin
+            ? 'Enter your email or username.'
+            : 'Enter your username.',
+      );
       return;
     }
-    if (password.length < 8) {
-      setState(() => _error = 'Password must be at least 8 characters.');
+    if (_role == AppRole.admin && branchCode.isEmpty) {
+      setState(() => _error = 'Enter your branch code.');
       return;
     }
-    if (_isSignUp && _nameController.text.trim().isEmpty) {
-      setState(() => _error = 'Enter your full name.');
+    if (password.isEmpty) {
+      setState(() => _error = 'Enter your password.');
       return;
     }
-    if (_isSignUp && _confirmController.text != password) {
-      setState(() => _error = 'Passwords do not match.');
-      return;
-    }
+
     setState(() {
       _isBusy = true;
       _error = null;
     });
     try {
-      final user = _isSignUp
-          ? await _auth.signUpCustomer(
-              name: _nameController.text,
-              email: _emailController.text,
-              password: _passwordController.text,
+      final user = _role == AppRole.admin
+          ? await _auth.signInAdmin(
+              login: login,
+              branchCode: branchCode,
+              password: password,
             )
-          : await _auth.signIn(
-              email: _emailController.text,
-              password: _passwordController.text,
-              role: _role == SignInRole.admin
-                  ? AppRole.admin
-                  : AppRole.customer,
-            );
+          : await _auth.signInEmployee(username: login, password: password);
       if (!mounted) return;
+      final nextPage = user.mustChangePassword
+          ? const ChangePasswordPage()
+          : const DashboardPage();
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute<void>(
-          builder: (_) => user.role == AppRole.admin
-              ? const DashboardPage()
-              : const CustomerHomePage(),
-        ),
+        MaterialPageRoute<void>(builder: (_) => nextPage),
       );
-    } on EmailConfirmationRequired catch (pending) {
-      if (mounted) {
-        setState(() {
-          _awaitingEmailConfirmation = true;
-          _emailController.text = pending.email;
-          _error = null;
-        });
-      }
-    } on AuthFailure catch (failure) {
-      if (mounted) setState(() => _error = failure.message);
-    } finally {
-      if (mounted) setState(() => _isBusy = false);
-    }
-  }
-
-  Future<void> _verifyEmail() async {
-    final code = _confirmationCodeController.text.trim();
-    if (code.length != 6) {
-      setState(() => _error = 'Enter the 6-digit code from your email.');
-      return;
-    }
-    setState(() {
-      _isBusy = true;
-      _error = null;
-    });
-    try {
-      await _auth.verifyCustomerEmail(
-        email: _emailController.text,
-        token: code,
-      );
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute<void>(builder: (_) => CustomerHomePage()),
-      );
-    } on AuthFailure catch (failure) {
-      if (mounted) setState(() => _error = failure.message);
-    } finally {
-      if (mounted) setState(() => _isBusy = false);
-    }
-  }
-
-  Future<void> _resendConfirmation() async {
-    setState(() {
-      _isBusy = true;
-      _error = null;
-    });
-    try {
-      await _auth.resendCustomerConfirmation(email: _emailController.text);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('A new confirmation code was sent.')),
-        );
-      }
     } on AuthFailure catch (failure) {
       if (mounted) setState(() => _error = failure.message);
     } finally {
@@ -152,8 +83,7 @@ class _SignInPageState extends State<SignInPage> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final mobile = width < 600;
+    final mobile = MediaQuery.sizeOf(context).width < 600;
     return Scaffold(
       body: SafeArea(
         child: Row(
@@ -185,7 +115,7 @@ class _SignInPageState extends State<SignInPage> {
                       ),
                       SizedBox(height: 14.h),
                       Text(
-                        'Manage vehicles, bookings, and customers from one workspace.',
+                        'Manage vehicles, branches and staff from one workspace.',
                         style: TextStyle(
                           color: const Color(0xFFCBD5E1),
                           fontSize: 15.sp,
@@ -194,7 +124,7 @@ class _SignInPageState extends State<SignInPage> {
                       ),
                       const Spacer(),
                       const Text(
-                        'FleetOps · Car Rental Management',
+                        'FleetOps · Company Fleet Management',
                         style: TextStyle(
                           color: Color(0xFF94A3B8),
                           fontSize: 12,
@@ -219,11 +149,9 @@ class _SignInPageState extends State<SignInPage> {
                         if (mobile) const _Brand(),
                         SizedBox(height: mobile ? 42.h : 0),
                         Text(
-                          _role == SignInRole.admin
+                          _role == AppRole.admin
                               ? 'Admin sign in'
-                              : _isSignUp
-                              ? 'Create your account'
-                              : 'Customer sign in',
+                              : 'Employee sign in',
                           style: TextStyle(
                             fontSize: 30.sp,
                             fontWeight: FontWeight.w700,
@@ -232,291 +160,132 @@ class _SignInPageState extends State<SignInPage> {
                         ),
                         SizedBox(height: 8.h),
                         Text(
-                          _role == SignInRole.admin
-                              ? 'Access your moderator workspace and manage the fleet.'
-                              : _isSignUp
-                              ? 'Create a customer account to start booking cars.'
-                              : 'Sign in to browse cars and manage your rentals.',
+                          _role == AppRole.admin
+                              ? 'Use your company email or username and branch code.'
+                              : 'Use the username and temporary password provided by your admin.',
                           style: TextStyle(
                             fontSize: 14.sp,
                             color: FleetColors.muted,
                           ),
                         ),
-                        SizedBox(height: 28.h),
-                        if (!_awaitingEmailConfirmation) ...[
-                          Text(
-                            'Continue as',
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w600,
-                              color: FleetColors.ink,
+                        SizedBox(height: 26.h),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _RoleOption(
+                                title: 'Admin',
+                                subtitle: 'Company manager',
+                                icon: Icons.admin_panel_settings_outlined,
+                                selected: _role == AppRole.admin,
+                                onTap: () => setState(() {
+                                  _role = AppRole.admin;
+                                  _error = null;
+                                }),
+                              ),
                             ),
-                          ),
-                          SizedBox(height: 10.h),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _RoleOption(
-                                  title: 'Admin',
-                                  subtitle: 'Moderator access',
-                                  icon: Icons.admin_panel_settings_outlined,
-                                  selected: _role == SignInRole.admin,
-                                  onTap: () => setState(() {
-                                    _role = SignInRole.admin;
-                                    _isSignUp = false;
-                                  }),
-                                ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: _RoleOption(
+                                title: 'Employee',
+                                subtitle: 'Staff access',
+                                icon: Icons.badge_outlined,
+                                selected: _role == AppRole.employee,
+                                onTap: () => setState(() {
+                                  _role = AppRole.employee;
+                                  _error = null;
+                                }),
                               ),
-                              SizedBox(width: 12.w),
-                              Expanded(
-                                child: _RoleOption(
-                                  title: 'Customer',
-                                  subtitle: 'Book a vehicle',
-                                  icon: Icons.person_outline,
-                                  selected: _role == SignInRole.customer,
-                                  onTap: () => setState(
-                                    () => _role = SignInRole.customer,
-                                  ),
-                                ),
-                              ),
-                            ],
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 20.h),
+                        if (_role == AppRole.admin) ...[
+                          _LoginField(
+                            label: 'Branch code',
+                            hint: 'Enter your branch code',
+                            controller: _branchCodeController,
+                            icon: Icons.account_tree_outlined,
                           ),
+                          SizedBox(height: 14.h),
                         ],
-                        SizedBox(height: 22.h),
-                        if (_awaitingEmailConfirmation) ...[
-                          Text(
-                            'Check your email',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w700,
-                              color: FleetColors.ink,
-                            ),
-                          ),
-                          SizedBox(height: 6.h),
-                          Text(
-                            'Enter the 6-digit confirmation code sent to ${_emailController.text}.',
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: FleetColors.muted,
-                            ),
-                          ),
-                          SizedBox(height: 16.h),
-                          TextField(
-                            controller: _confirmationCodeController,
-                            keyboardType: TextInputType.number,
-                            maxLength: 6,
-                            decoration: const InputDecoration(
-                              labelText: 'Email confirmation code',
-                              hintText: '000000',
-                              prefixIcon: Icon(Icons.password_outlined),
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          if (_error != null) ...[
-                            SizedBox(height: 8.h),
-                            Text(
-                              _error!,
-                              style: const TextStyle(
-                                color: Color(0xFFB91C1C),
-                                fontSize: 12,
+                        _LoginField(
+                          label: _role == AppRole.admin
+                              ? 'Email or username'
+                              : 'Username',
+                          hint: _role == AppRole.admin
+                              ? 'name@company.com or username'
+                              : 'Enter your username',
+                          controller: _loginController,
+                          icon: _role == AppRole.admin
+                              ? Icons.alternate_email
+                              : Icons.person_outline,
+                        ),
+                        SizedBox(height: 14.h),
+                        TextField(
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          onSubmitted: (_) => _isBusy ? null : _submit(),
+                          decoration: InputDecoration(
+                            labelText: 'Password',
+                            hintText: 'Enter your password',
+                            prefixIcon: const Icon(Icons.lock_outline),
+                            border: const OutlineInputBorder(),
+                            suffixIcon: IconButton(
+                              tooltip: _obscurePassword
+                                  ? 'Show password'
+                                  : 'Hide password',
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
                               ),
                             ),
-                          ],
+                          ),
+                        ),
+                        if (_error != null) ...[
                           SizedBox(height: 10.h),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48.h,
-                            child: FilledButton(
-                              onPressed: _isBusy ? null : _verifyEmail,
-                              child: _isBusy
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Text('Verify email and continue'),
-                            ),
-                          ),
-                          Center(
-                            child: TextButton(
-                              onPressed: _isBusy ? null : _resendConfirmation,
-                              child: const Text('Resend code'),
-                            ),
-                          ),
-                          Center(
-                            child: TextButton(
-                              onPressed: _isBusy
-                                  ? null
-                                  : () => setState(() {
-                                      _awaitingEmailConfirmation = false;
-                                      _isSignUp = false;
-                                      _confirmationCodeController.clear();
-                                      _error = null;
-                                    }),
-                              child: const Text('Back to sign in'),
-                            ),
-                          ),
-                        ] else ...[
-                          if (_role == SignInRole.customer && _isSignUp) ...[
-                            Text(
-                              'Full name',
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w600,
-                                color: FleetColors.ink,
-                              ),
-                            ),
-                            SizedBox(height: 7.h),
-                            TextField(
-                              controller: _nameController,
-                              textCapitalization: TextCapitalization.words,
-                              decoration: const InputDecoration(
-                                hintText: 'Your full name',
-                                prefixIcon: Icon(Icons.person_outline),
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                            SizedBox(height: 16.h),
-                          ],
                           Text(
-                            _role == SignInRole.admin
-                                ? 'Work email'
-                                : 'Email address',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w600,
-                              color: FleetColors.ink,
-                            ),
-                          ),
-                          SizedBox(height: 7.h),
-                          TextField(
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: InputDecoration(
-                              hintText: _role == SignInRole.admin
-                                  ? 'name@company.com'
-                                  : 'you@email.com',
-                              prefixIcon: const Icon(Icons.mail_outline),
-                              border: const OutlineInputBorder(),
-                            ),
-                          ),
-                          SizedBox(height: 16.h),
-                          Text(
-                            'Password',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w600,
-                              color: FleetColors.ink,
-                            ),
-                          ),
-                          SizedBox(height: 7.h),
-                          TextField(
-                            controller: _passwordController,
-                            obscureText: _obscurePassword,
-                            decoration: InputDecoration(
-                              hintText: 'Enter your password',
-                              prefixIcon: const Icon(Icons.lock_outline),
-                              suffixIcon: IconButton(
-                                tooltip: _obscurePassword
-                                    ? 'Show password'
-                                    : 'Hide password',
-                                onPressed: () => setState(
-                                  () => _obscurePassword = !_obscurePassword,
-                                ),
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                ),
-                              ),
-                              border: const OutlineInputBorder(),
-                            ),
-                          ),
-                          if (_role == SignInRole.customer && _isSignUp) ...[
-                            SizedBox(height: 16.h),
-                            Text(
-                              'Confirm password',
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w600,
-                                color: FleetColors.ink,
-                              ),
-                            ),
-                            SizedBox(height: 7.h),
-                            TextField(
-                              controller: _confirmController,
-                              obscureText: true,
-                              decoration: const InputDecoration(
-                                hintText: 'Re-enter your password',
-                                prefixIcon: Icon(Icons.lock_outline),
-                                border: OutlineInputBorder(),
-                              ),
-                            ),
-                          ],
-                          SizedBox(height: 12.h),
-                          if (_error != null) ...[
-                            SizedBox(height: 10.h),
-                            Text(
-                              _error!,
-                              style: const TextStyle(
-                                color: Color(0xFFB91C1C),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                          SizedBox(height: 10.h),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48.h,
-                            child: FilledButton(
-                              onPressed: _isBusy ? null : _submit,
-                              child: _isBusy
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : Text(
-                                      _role == SignInRole.admin
-                                          ? 'Sign in to Admin'
-                                          : _isSignUp
-                                          ? 'Create customer account'
-                                          : 'Sign in to Customer account',
-                                    ),
-                            ),
-                          ),
-                          if (_role == SignInRole.customer) ...[
-                            SizedBox(height: 12.h),
-                            Center(
-                              child: TextButton(
-                                onPressed: () =>
-                                    setState(() => _isSignUp = !_isSignUp),
-                                child: Text(
-                                  _isSignUp
-                                      ? 'Already have an account? Sign in'
-                                      : 'New customer? Create an account',
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                        SizedBox(height: 18.h),
-                        Center(
-                          child: Text(
-                            _awaitingEmailConfirmation
-                                ? 'Email confirmation protects your account and is required before sign in.'
-                                : _role == SignInRole.admin
-                                ? 'Admin accounts are invitation-only. Ask the workspace owner to invite your email. Public sign-up cannot create an admin account.'
-                                : 'Customer accounts are for browsing vehicles and managing personal rentals.',
-                            textAlign: TextAlign.center,
+                            _error!,
                             style: const TextStyle(
-                              fontSize: 11,
-                              color: FleetColors.muted,
+                              color: Color(0xFFB91C1C),
+                              fontSize: 12,
                             ),
+                          ),
+                        ],
+                        SizedBox(height: 20.h),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48.h,
+                          child: FilledButton(
+                            onPressed: _isBusy ? null : _submit,
+                            child: _isBusy
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    _role == AppRole.admin
+                                        ? 'Sign in to Admin'
+                                        : 'Sign in as Employee',
+                                  ),
+                          ),
+                        ),
+                        SizedBox(height: 14.h),
+                        Text(
+                          _role == AppRole.admin
+                              ? 'Admin accounts are added by the application owner.'
+                              : 'Ask your company admin for an employee username and password.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: FleetColors.muted,
+                            fontSize: 12,
                           ),
                         ),
                       ],
@@ -532,28 +301,50 @@ class _SignInPageState extends State<SignInPage> {
   }
 }
 
+class _LoginField extends StatelessWidget {
+  const _LoginField({
+    required this.label,
+    required this.hint,
+    required this.controller,
+    required this.icon,
+  });
+
+  final String label;
+  final String hint;
+  final TextEditingController controller;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    decoration: InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: Icon(icon),
+      border: const OutlineInputBorder(),
+    ),
+  );
+}
+
 class _Brand extends StatelessWidget {
   const _Brand();
+
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: FleetColors.blue,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: const Icon(Icons.local_taxi, color: Colors.white),
+      Icon(
+        Icons.directions_car_filled_rounded,
+        color: FleetColors.blue,
+        size: 28.r,
       ),
-      const SizedBox(width: 11),
-      const Text(
+      SizedBox(width: 10.w),
+      Text(
         'FleetOps',
         style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
           color: FleetColors.ink,
+          fontSize: 21.sp,
+          fontWeight: FontWeight.w700,
         ),
       ),
     ],
@@ -568,10 +359,13 @@ class _RoleOption extends StatelessWidget {
     required this.selected,
     required this.onTap,
   });
-  final String title, subtitle;
+
+  final String title;
+  final String subtitle;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,

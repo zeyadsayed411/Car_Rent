@@ -1,0 +1,358 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../core/theme/fleet_theme.dart';
+import '../../../shared/presentation/admin_page_shell.dart';
+import '../../../shared/widgets/admin_ui_components.dart';
+import '../../data/employee_admin_repository.dart';
+
+class EmployeesPage extends StatefulWidget {
+  const EmployeesPage({super.key});
+
+  @override
+  State<EmployeesPage> createState() => _EmployeesPageState();
+}
+
+class _EmployeesPageState extends State<EmployeesPage> {
+  late final EmployeeAdminRepository _repository = EmployeeAdminRepository(
+    Supabase.instance.client,
+  );
+  late Future<List<EmployeeSummary>> _employees = _repository.getEmployees();
+
+  void _reload() => setState(() => _employees = _repository.getEmployees());
+
+  Future<void> _addEmployee() async {
+    final result = await showDialog<CreatedEmployee>(
+      context: context,
+      builder: (context) => _AddEmployeeDialog(repository: _repository),
+    );
+    if (result == null || !mounted) return;
+    _reload();
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Employee account created'),
+        content: SelectableText(
+          'Username: ${result.username}\nTemporary password: ${result.temporaryPassword}\n\nShare these credentials with the employee. The password is shown once, and they must change it after signing in.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AdminPageShell(
+    title: 'Employees',
+    subtitle: 'Manage staff access and review sign-in activity.',
+    child: FutureBuilder<List<EmployeeSummary>>(
+      future: _employees,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return AdminEmptyState(
+            icon: Icons.error_outline,
+            title: 'Could not load employees',
+            message:
+                'Check that the company and staff migrations are applied, then try again. ${snapshot.error}',
+          );
+        }
+        final employees = snapshot.data ?? const [];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                onPressed: _addEmployee,
+                icon: const Icon(Icons.person_add_alt_1_outlined),
+                label: const Text('Add employee'),
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (employees.isEmpty)
+              const AdminEmptyState(
+                icon: Icons.groups_outlined,
+                title: 'No employees yet',
+                message: 'Add an employee to this company and branch to create their username and temporary password.',
+              )
+            else
+              ...employees.map((employee) => _EmployeeCard(employee: employee)),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _AddEmployeeDialog extends StatefulWidget {
+  const _AddEmployeeDialog({required this.repository});
+
+  final EmployeeAdminRepository repository;
+
+  @override
+  State<_AddEmployeeDialog> createState() => _AddEmployeeDialogState();
+}
+
+class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
+  final _name = TextEditingController();
+  final _username = TextEditingController();
+  final _branchCode = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _username.dispose();
+    _branchCode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    if (_name.text.trim().isEmpty ||
+        _username.text.trim().isEmpty ||
+        _branchCode.text.trim().isEmpty) {
+      setState(
+        () => _error = 'Complete the employee name, username, and branch code.',
+      );
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final employee = await widget.repository.createEmployee(
+        name: _name.text,
+        username: _username.text,
+        branchCode: _branchCode.text,
+      );
+      if (mounted) Navigator.pop(context, employee);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Add employee'),
+    content: SizedBox(
+      width: 420,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'A temporary password will be generated. The employee must change it on first sign-in.',
+              style: TextStyle(color: FleetColors.muted, fontSize: 12),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _name,
+              decoration: const InputDecoration(
+                labelText: 'Employee name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _username,
+              decoration: const InputDecoration(
+                labelText: 'Unique username',
+                helperText: 'Unique across all companies and branches.',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _branchCode,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                labelText: 'Branch code',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, style: const TextStyle(color: Color(0xFFB42318))),
+            ],
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: _busy ? null : () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _busy ? null : _create,
+        child: _busy
+            ? const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Text('Create account'),
+      ),
+    ],
+  );
+}
+
+class _EmployeeCard extends StatelessWidget {
+  const _EmployeeCard({required this.employee});
+
+  final EmployeeSummary employee;
+
+  @override
+  Widget build(BuildContext context) {
+    final lastLogin = employee.lastLoginAt;
+    final lastLogout = employee.lastLogoutAt;
+    final lastSeen = employee.lastSeenAt;
+    final isActive =
+        lastLogout == null &&
+        lastSeen != null &&
+        DateTime.now().difference(lastSeen) < const Duration(minutes: 3);
+    final presenceLabel = isActive
+        ? 'Active now'
+        : lastLogin == null
+        ? 'No sign-in yet'
+        : lastLogout != null
+        ? 'Logged out'
+        : 'No logout recorded';
+    final presenceColor = isActive
+        ? const Color(0xFF067647)
+        : FleetColors.muted;
+
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: FleetColors.line),
+      ),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: const Color(0xFFE0F2FE),
+                  child: Text(
+                    employee.name.isEmpty
+                        ? '?'
+                        : employee.name[0].toUpperCase(),
+                    style: const TextStyle(color: FleetColors.blue),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        employee.name,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        '@${employee.username}',
+                        style: const TextStyle(
+                          color: FleetColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  presenceLabel,
+                  style: TextStyle(
+                    color: presenceColor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            Wrap(
+              spacing: 26,
+              runSpacing: 12,
+              children: [
+                _ActivityField(
+                  label: 'Branch',
+                  value: '${employee.branchName} (${employee.branchCode})',
+                ),
+                _ActivityField(
+                  label: 'Last login',
+                  value: _formatTime(lastLogin),
+                ),
+                _ActivityField(
+                  label: 'Last logout',
+                  value: lastLogout == null
+                      ? (lastLogin == null ? '—' : 'Not recorded')
+                      : _formatTime(lastLogout),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActivityField extends StatelessWidget {
+  const _ActivityField({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 190,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: FleetColors.muted, fontSize: 11),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          style: const TextStyle(
+            color: FleetColors.ink,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+String _formatTime(DateTime? value) {
+  if (value == null) return '—';
+  final date =
+      '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+  final time =
+      '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+  return '$date $time';
+}
