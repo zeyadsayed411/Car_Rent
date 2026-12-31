@@ -1,11 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/localization/locale_switcher.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../core/theme/fleet_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/viewmodels/auth_view_model.dart';
+import '../../accounts/data/cash_transactions_repository.dart';
+import '../../accounts/domain/entities/cash_transaction.dart';
+import '../../bookings/data/repositories/supabase_bookings_repository.dart';
+import '../../cars/data/repositories/supabase_cars_repository.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
@@ -16,6 +23,7 @@ class DashboardPage extends StatelessWidget {
       final mobile = box.maxWidth < Breakpoints.mobile;
       final compact = box.maxWidth < Breakpoints.desktop;
       final isAdmin = AuthViewModel.currentUser?.role == AppRole.admin;
+      final l10n = AppLocalizations.of(context);
       return Scaffold(
         drawer: mobile
             ? const Drawer(
@@ -29,26 +37,32 @@ class DashboardPage extends StatelessWidget {
                     _goToAdminRoute(context, switch (index) {
                       1 => '/cars',
                       2 => '/bookings',
-                      3 => '/employees',
+                      3 => '/accounts',
+                      4 => '/employees',
                       _ => '/dashboard',
                     }),
                 destinations: [
-                  const NavigationDestination(
+                  NavigationDestination(
                     icon: Icon(Icons.grid_view_outlined),
-                    label: 'Home',
+                    label: l10n.dashboardTitle,
                   ),
-                  const NavigationDestination(
+                  NavigationDestination(
                     icon: Icon(Icons.directions_car_outlined),
-                    label: 'Cars',
+                    label: l10n.carsNav,
                   ),
-                  const NavigationDestination(
+                  NavigationDestination(
                     icon: Icon(Icons.calendar_month_outlined),
-                    label: 'Bookings',
+                    label: l10n.bookingsNav,
                   ),
                   if (isAdmin)
-                    const NavigationDestination(
+                    NavigationDestination(
+                      icon: Icon(Icons.account_balance_wallet_outlined),
+                      label: l10n.accountsTitle,
+                    ),
+                  if (isAdmin)
+                    NavigationDestination(
                       icon: Icon(Icons.people_outline),
-                      label: 'Employees',
+                      label: l10n.employeesNav,
                     ),
                 ],
               )
@@ -69,7 +83,7 @@ class DashboardPage extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Dashboard',
+                              l10n.dashboardTitle,
                               style: TextStyle(
                                 fontSize: (mobile ? 23 : 26).sp,
                                 fontWeight: FontWeight.w700,
@@ -77,12 +91,12 @@ class DashboardPage extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            const Text(
-                              'Your fleet and rental activity will appear here.',
+                            Text(
+                              l10n.dashboardSubtitle,
                               style: TextStyle(color: FleetColors.muted),
                             ),
                             const SizedBox(height: 24),
-                            const _WorkspaceEmptyState(),
+                            const _DashboardMetrics(),
                           ],
                         ),
                       ),
@@ -108,6 +122,7 @@ class FleetSidebar extends StatelessWidget {
   final String activeRoute;
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final name = AuthViewModel.currentUser?.name.trim();
     final accountName = name == null || name.isEmpty ? 'Administrator' : name;
     final isAdmin = AuthViewModel.currentUser?.role == AppRole.admin;
@@ -160,29 +175,37 @@ class FleetSidebar extends StatelessWidget {
           if (isAdmin)
             _NavTile(
               icon: Icons.grid_view_outlined,
-              label: 'Dashboard',
+              label: l10n.dashboardTitle,
               selected: activeRoute == '/dashboard',
               compact: compact,
               onTap: () => _goToAdminRoute(context, '/dashboard'),
             ),
           _NavTile(
             icon: Icons.directions_car_outlined,
-            label: 'Cars',
+            label: l10n.carsNav,
             selected: activeRoute == '/cars',
             compact: compact,
             onTap: () => _goToAdminRoute(context, '/cars'),
           ),
           _NavTile(
             icon: Icons.calendar_month_outlined,
-            label: 'Bookings',
+            label: l10n.bookingsNav,
             selected: activeRoute == '/bookings',
             compact: compact,
             onTap: () => _goToAdminRoute(context, '/bookings'),
           ),
           if (AuthViewModel.currentUser?.role == AppRole.admin)
             _NavTile(
+              icon: Icons.account_balance_wallet_outlined,
+              label: l10n.accountsTitle,
+              selected: activeRoute == '/accounts',
+              compact: compact,
+              onTap: () => _goToAdminRoute(context, '/accounts'),
+            ),
+          if (AuthViewModel.currentUser?.role == AppRole.admin)
+            _NavTile(
               icon: Icons.people_outline,
-              label: 'Employees',
+              label: l10n.employeesNav,
               selected: activeRoute == '/employees',
               compact: compact,
               onTap: () => _goToAdminRoute(context, '/employees'),
@@ -203,7 +226,7 @@ class FleetSidebar extends StatelessWidget {
           if (isAdmin)
             _NavTile(
               icon: Icons.settings_outlined,
-              label: 'Settings',
+              label: l10n.settingsNav,
               selected: activeRoute == '/settings',
               compact: compact,
               onTap: () => _goToAdminRoute(context, '/settings'),
@@ -349,46 +372,274 @@ class FleetTopbar extends StatelessWidget {
             ),
           )
         else
-          const Text(
-            'Overview',
+          Text(
+            AppLocalizations.of(context).overviewLabel,
             style: TextStyle(color: FleetColors.muted, fontSize: 13),
           ),
+        const Spacer(),
+        const LocaleSwitcher(),
       ],
     ),
   );
 }
 
-class _WorkspaceEmptyState extends StatelessWidget {
-  const _WorkspaceEmptyState();
+class _DashboardMetrics extends StatefulWidget {
+  const _DashboardMetrics();
+  @override
+  State<_DashboardMetrics> createState() => _DashboardMetricsState();
+}
+
+class _DashboardMetricsState extends State<_DashboardMetrics> {
+  late final Future<_DashboardData> _data = _load();
+
+  Future<_DashboardData> _load() async {
+    final user = AuthViewModel.currentUser!;
+    final client = Supabase.instance.client;
+    final cars = SupabaseCarsRepository(client)
+        .fetchCars(companyId: user.companyId, branchId: user.branchId);
+    final bookings = SupabaseBookingsRepository(client)
+        .fetchBookings(companyId: user.companyId, branchId: user.branchId);
+    final transactions = CashTransactionsRepository(client).fetch(
+      companyId: user.companyId,
+      branchId: user.branchId,
+      from: DateTime(DateTime.now().year, DateTime.now().month),
+    );
+    final result = await Future.wait([cars, bookings, transactions]);
+    final carRows = result[0] as List;
+    final bookingRows = result[1] as List;
+    final cashRows = result[2] as List<CashTransaction>;
+    final now = DateTime.now();
+    final active = bookingRows.where(
+      (booking) =>
+          booking.status == 'confirmed' && booking.rentalEndsAt.isAfter(now),
+    );
+    final incoming = cashRows
+        .where((row) => row.type == 'income')
+        .fold<num>(0, (sum, row) => sum + row.amount);
+    final outgoing = cashRows
+        .where((row) => row.type == 'expense')
+        .fold<num>(0, (sum, row) => sum + row.amount);
+    return _DashboardData(
+      availableCars: carRows
+          .where((car) => car.status.name == 'available')
+          .length,
+      rentedCars: carRows.where((car) => car.status.name == 'rented').length,
+      maintenanceCars: carRows
+          .where((car) => car.status.name == 'maintenance')
+          .length,
+      activeBookings: active.length,
+      bookedValue: active.fold<num>(
+        0,
+        (sum, booking) => sum + booking.totalAmount,
+      ),
+      incoming: incoming,
+      outgoing: outgoing,
+      recent: cashRows.take(5).toList(growable: false),
+    );
+  }
 
   @override
-  Widget build(BuildContext context) => const SurfaceCard(
-    child: Padding(
-      padding: EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.space_dashboard_outlined,
-            color: FleetColors.blue,
-            size: 30,
-          ),
-          SizedBox(height: 14),
-          Text(
-            'No workspace activity yet',
-            style: TextStyle(
-              color: FleetColors.ink,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FutureBuilder<_DashboardData>(
+      future: _data,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: CircularProgressIndicator(),
             ),
+          );
+        }
+        if (snapshot.hasError) {
+          return SurfaceCard(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text('${snapshot.error}'),
+            ),
+          );
+        }
+        final data = snapshot.data!;
+        final items = [
+          _DashboardMetric(
+            l10n.availableCars,
+            '${data.availableCars}',
+            Icons.directions_car_outlined,
           ),
-          SizedBox(height: 6),
-          Text(
-            'Fleet metrics and booking activity will appear after the workspace has real vehicle and reservation records.',
-            style: TextStyle(color: FleetColors.muted, fontSize: 12),
+          _DashboardMetric(
+            l10n.rentedCars,
+            '${data.rentedCars}',
+            Icons.key_outlined,
           ),
-        ],
-      ),
-    ),
-  );
+          _DashboardMetric(
+            l10n.maintenanceCars,
+            '${data.maintenanceCars}',
+            Icons.build_outlined,
+          ),
+          _DashboardMetric(
+            l10n.activeBookings,
+            '${data.activeBookings}',
+            Icons.calendar_month_outlined,
+          ),
+          _DashboardMetric(
+            l10n.cashIn,
+            _money(data.incoming),
+            Icons.south_west,
+            color: const Color(0xFF15803D),
+          ),
+          _DashboardMetric(
+            l10n.cashOut,
+            _money(data.outgoing),
+            Icons.north_east,
+            color: const Color(0xFFB91C1C),
+          ),
+          _DashboardMetric(
+            l10n.expectedBookingValue,
+            _money(data.bookedValue),
+            Icons.receipt_long_outlined,
+          ),
+          _DashboardMetric(
+            l10n.netCashFlow,
+            _money(data.incoming - data.outgoing),
+            Icons.account_balance_wallet_outlined,
+          ),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cols = constraints.maxWidth > 950
+                    ? 4
+                    : constraints.maxWidth > 540
+                    ? 2
+                    : 1;
+                return GridView.count(
+                  crossAxisCount: cols,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  childAspectRatio: cols == 1 ? 3.2 : 2.0,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  children: items
+                      .map(
+                        (item) => SurfaceCard(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(item.icon, color: item.color),
+                                const SizedBox(height: 10),
+                                Text(
+                                  item.title,
+                                  style: const TextStyle(
+                                    color: FleetColors.muted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  item.value,
+                                  style: TextStyle(
+                                    color: item.color,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+            SurfaceCard(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.recentTransactions,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (data.recent.isEmpty)
+                      Text(
+                        l10n.noTransactions,
+                        style: const TextStyle(color: FleetColors.muted),
+                      )
+                    else
+                      ...data.recent.map(
+                        (row) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            row.type == 'income'
+                                ? Icons.south_west
+                                : Icons.north_east,
+                            color: row.type == 'income'
+                                ? const Color(0xFF15803D)
+                                : const Color(0xFFB91C1C),
+                          ),
+                          title: Text(
+                            row.partyName?.isNotEmpty == true
+                                ? row.partyName!
+                                : row.category,
+                          ),
+                          subtitle: Text(
+                            '${row.occurredAt.day}/${row.occurredAt.month}/${row.occurredAt.year}',
+                          ),
+                          trailing: Text(
+                            '${row.type == 'income' ? '+' : '−'} ${_money(row.amount)}',
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
+
+class _DashboardData {
+  const _DashboardData({
+    required this.availableCars,
+    required this.rentedCars,
+    required this.maintenanceCars,
+    required this.activeBookings,
+    required this.bookedValue,
+    required this.incoming,
+    required this.outgoing,
+    required this.recent,
+  });
+  final int availableCars, rentedCars, maintenanceCars, activeBookings;
+  final num bookedValue, incoming, outgoing;
+  final List<CashTransaction> recent;
+}
+
+class _DashboardMetric {
+  const _DashboardMetric(
+    this.title,
+    this.value,
+    this.icon, {
+    this.color = FleetColors.ink,
+  });
+  final String title, value;
+  final IconData icon;
+  final Color color;
+}
+
+String _money(num value) => '${value.toStringAsFixed(2)} EGP';

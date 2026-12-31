@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/responsive/breakpoints.dart';
 import '../../../core/theme/fleet_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/viewmodels/auth_view_model.dart';
 import '../../dashboard/presentation/dashboard_page.dart';
@@ -85,7 +86,8 @@ class AdminBottomNavigation extends StatelessWidget {
         ? switch (activeRoute) {
             '/cars' => 1,
             '/bookings' => 2,
-            '/employees' => 3,
+            '/accounts' => 3,
+            '/employees' => 4,
             _ => 0,
           }
         : switch (activeRoute) {
@@ -99,7 +101,8 @@ class AdminBottomNavigation extends StatelessWidget {
             ? switch (index) {
                 1 => '/cars',
                 2 => '/bookings',
-                3 => '/employees',
+                3 => '/accounts',
+                4 => '/employees',
                 _ => '/dashboard',
               }
             : switch (index) {
@@ -109,32 +112,36 @@ class AdminBottomNavigation extends StatelessWidget {
         if (page != activeRoute) Navigator.pushReplacementNamed(context, page);
       },
       destinations: isAdmin
-          ? const [
+          ? [
               NavigationDestination(
                 icon: Icon(Icons.grid_view_outlined),
-                label: 'Dashboard',
+                label: AppLocalizations.of(context).dashboardTitle,
               ),
               NavigationDestination(
                 icon: Icon(Icons.directions_car_outlined),
-                label: 'Cars',
+                label: AppLocalizations.of(context).carsNav,
               ),
               NavigationDestination(
                 icon: Icon(Icons.calendar_month_outlined),
-                label: 'Bookings',
+                label: AppLocalizations.of(context).bookingsNav,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.account_balance_wallet_outlined),
+                label: AppLocalizations.of(context).accountsTitle,
               ),
               NavigationDestination(
                 icon: Icon(Icons.people_outline),
-                label: 'Employees',
+                label: AppLocalizations.of(context).employeesNav,
               ),
             ]
-          : const [
+          : [
               NavigationDestination(
                 icon: Icon(Icons.directions_car_outlined),
-                label: 'Cars',
+                label: AppLocalizations.of(context).carsNav,
               ),
               NavigationDestination(
                 icon: Icon(Icons.calendar_month_outlined),
-                label: 'Bookings',
+                label: AppLocalizations.of(context).bookingsNav,
               ),
             ],
     );

@@ -1,7 +1,9 @@
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/localization/locale_switcher.dart';
 import '../../../../core/theme/fleet_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../viewmodels/auth_view_model.dart';
@@ -87,6 +89,7 @@ class _SignInPageState extends State<SignInPage> {
   @override
   Widget build(BuildContext context) {
     final mobile = MediaQuery.sizeOf(context).width < 600;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Row(
@@ -108,7 +111,7 @@ class _SignInPageState extends State<SignInPage> {
                       ),
                       SizedBox(height: 22.h),
                       Text(
-                        'A smarter way to\nmanage your fleet.',
+                        l10n.brandHeadline,
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 38.sp,
@@ -118,7 +121,7 @@ class _SignInPageState extends State<SignInPage> {
                       ),
                       SizedBox(height: 14.h),
                       Text(
-                        'Manage vehicles, branches and staff from one workspace.',
+                        l10n.brandDescription,
                         style: TextStyle(
                           color: const Color(0xFFCBD5E1),
                           fontSize: 15.sp,
@@ -150,11 +153,15 @@ class _SignInPageState extends State<SignInPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (mobile) const _Brand(),
+                        const Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: LocaleSwitcher(),
+                        ),
                         SizedBox(height: mobile ? 42.h : 0),
                         Text(
                           _role == AppRole.admin
-                              ? 'Admin sign in'
-                              : 'Employee sign in',
+                              ? l10n.adminSignIn
+                              : l10n.employeeSignIn,
                           style: TextStyle(
                             fontSize: 30.sp,
                             fontWeight: FontWeight.w700,
@@ -164,8 +171,8 @@ class _SignInPageState extends State<SignInPage> {
                         SizedBox(height: 8.h),
                         Text(
                           _role == AppRole.admin
-                              ? 'Use your company email or username and branch code.'
-                              : 'Use the username and temporary password provided by your admin.',
+                              ? l10n.adminSubtitle
+                              : l10n.employeeSubtitle,
                           style: TextStyle(
                             fontSize: 14.sp,
                             color: FleetColors.muted,
@@ -176,8 +183,8 @@ class _SignInPageState extends State<SignInPage> {
                           children: [
                             Expanded(
                               child: _RoleOption(
-                                title: 'Admin',
-                                subtitle: 'Company manager',
+                                title: l10n.admin,
+                                subtitle: l10n.companyManager,
                                 icon: Icons.admin_panel_settings_outlined,
                                 selected: _role == AppRole.admin,
                                 onTap: () => setState(() {
@@ -189,8 +196,8 @@ class _SignInPageState extends State<SignInPage> {
                             SizedBox(width: 12.w),
                             Expanded(
                               child: _RoleOption(
-                                title: 'Employee',
-                                subtitle: 'Staff access',
+                                title: l10n.employee,
+                                subtitle: l10n.staffAccess,
                                 icon: Icons.badge_outlined,
                                 selected: _role == AppRole.employee,
                                 onTap: () => setState(() {
@@ -204,8 +211,8 @@ class _SignInPageState extends State<SignInPage> {
                         SizedBox(height: 20.h),
                         if (_role == AppRole.admin) ...[
                           _LoginField(
-                            label: 'Branch code',
-                            hint: 'Enter your branch code',
+                            label: l10n.branchCode,
+                            hint: l10n.enterBranchCode,
                             controller: _branchCodeController,
                             icon: Icons.account_tree_outlined,
                           ),
@@ -213,11 +220,11 @@ class _SignInPageState extends State<SignInPage> {
                         ],
                         _LoginField(
                           label: _role == AppRole.admin
-                              ? 'Email or username'
-                              : 'Username',
+                              ? l10n.emailOrUsername
+                              : l10n.username,
                           hint: _role == AppRole.admin
                               ? 'name@company.com or username'
-                              : 'Enter your username',
+                              : l10n.enterUsername,
                           controller: _loginController,
                           icon: _role == AppRole.admin
                               ? Icons.alternate_email
@@ -229,14 +236,14 @@ class _SignInPageState extends State<SignInPage> {
                           obscureText: _obscurePassword,
                           onSubmitted: (_) => _isBusy ? null : _submit(),
                           decoration: InputDecoration(
-                            labelText: 'Password',
-                            hintText: 'Enter your password',
+                            labelText: l10n.password,
+                            hintText: l10n.enterPassword,
                             prefixIcon: const Icon(Icons.lock_outline),
                             border: const OutlineInputBorder(),
                             suffixIcon: IconButton(
                               tooltip: _obscurePassword
-                                  ? 'Show password'
-                                  : 'Hide password',
+                                  ? l10n.showPassword
+                                  : l10n.hidePassword,
                               onPressed: () => setState(
                                 () => _obscurePassword = !_obscurePassword,
                               ),
@@ -275,16 +282,16 @@ class _SignInPageState extends State<SignInPage> {
                                   )
                                 : Text(
                                     _role == AppRole.admin
-                                        ? 'Sign in to Admin'
-                                        : 'Sign in as Employee',
+                                        ? l10n.signInToAdmin
+                                        : l10n.signInAsEmployee,
                                   ),
                           ),
                         ),
                         SizedBox(height: 14.h),
                         Text(
                           _role == AppRole.admin
-                              ? 'Admin accounts are added by the application owner.'
-                              : 'Ask your company admin for an employee username and password.',
+                              ? l10n.adminAccountsNote
+                              : l10n.employeeAccountsNote,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: FleetColors.muted,

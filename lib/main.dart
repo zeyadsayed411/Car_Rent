@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/localization/app_locale_controller.dart';
 import 'features/auth/data/repositories/supabase_auth_repository.dart';
 import 'features/auth/domain/entities/app_user.dart';
 import 'features/auth/presentation/viewmodels/auth_view_model.dart';
@@ -13,6 +14,8 @@ import 'features/cars/domain/entities/car.dart';
 import 'features/bookings/presentation/pages/bookings_page.dart';
 import 'features/employees/presentation/pages/employees_page.dart';
 import 'features/settings/presentation/pages/settings_page.dart';
+import 'features/accounts/presentation/pages/accounts_page.dart';
+import 'l10n/app_localizations.dart';
 
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const _supabasePublishableKey = String.fromEnvironment(
@@ -21,6 +24,7 @@ const _supabasePublishableKey = String.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppLocaleController.load();
   if (_supabaseUrl.isEmpty || _supabasePublishableKey.isEmpty) {
     runApp(const SupabaseConfigurationRequiredApp());
     return;
@@ -43,6 +47,9 @@ class SupabaseConfigurationRequiredApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: Locale('en'),
     home: Scaffold(
       body: Center(
         child: Padding(
@@ -85,55 +92,63 @@ class FleetOpsApp extends StatelessWidget {
     designSize: const Size(1280, 1024),
     minTextAdapt: true,
     splitScreenMode: true,
-    builder: (context, child) => MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'FleetOps',
-      onGenerateRoute: (settings) {
-        final isAdmin = AuthViewModel.currentUser?.role == AppRole.admin;
-        final requestedName = settings.name;
-        final routeName =
-            !isAdmin &&
-                (requestedName == '/dashboard' ||
-                    requestedName == '/employees' ||
-                    requestedName == '/settings')
-            ? '/cars'
-            : requestedName;
-        final routeSettings = routeName == requestedName
-            ? settings
-            : RouteSettings(name: routeName);
+    builder: (context, child) => ValueListenableBuilder<Locale>(
+      valueListenable: AppLocaleController.locale,
+      builder: (context, locale, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'FleetOps',
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        onGenerateRoute: (settings) {
+          final isAdmin = AuthViewModel.currentUser?.role == AppRole.admin;
+          final requestedName = settings.name;
+          final routeName =
+              !isAdmin &&
+                  (requestedName == '/dashboard' ||
+                      requestedName == '/employees' ||
+                      requestedName == '/settings' ||
+                      requestedName == '/accounts')
+              ? '/cars'
+              : requestedName;
+          final routeSettings = routeName == requestedName
+              ? settings
+              : RouteSettings(name: routeName);
 
-        if (routeName == '/cars/details' && settings.arguments is Car) {
+          if (routeName == '/cars/details' && settings.arguments is Car) {
+            return PageRouteBuilder<void>(
+              settings: routeSettings,
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: Duration.zero,
+              pageBuilder: (_, _, _) =>
+                  CarDetailsPage(car: settings.arguments! as Car),
+            );
+          }
+          final page = switch (routeName) {
+            '/dashboard' => const DashboardPage(),
+            '/cars' => const CarsPage(),
+            '/bookings' => const BookingsPage(),
+            '/employees' => const EmployeesPage(),
+            '/settings' => const SettingsPage(),
+            '/accounts' => const AccountsPage(),
+            _ => null,
+          };
+          if (page == null) return null;
           return PageRouteBuilder<void>(
             settings: routeSettings,
             transitionDuration: Duration.zero,
             reverseTransitionDuration: Duration.zero,
-            pageBuilder: (_, _, _) =>
-                CarDetailsPage(car: settings.arguments! as Car),
+            pageBuilder: (_, _, _) => page,
           );
-        }
-        final page = switch (routeName) {
-          '/dashboard' => const DashboardPage(),
-          '/cars' => const CarsPage(),
-          '/bookings' => const BookingsPage(),
-          '/employees' => const EmployeesPage(),
-          '/settings' => const SettingsPage(),
-          _ => null,
-        };
-        if (page == null) return null;
-        return PageRouteBuilder<void>(
-          settings: routeSettings,
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-          pageBuilder: (_, _, _) => page,
-        );
-      },
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0369A1)),
-        scaffoldBackgroundColor: const Color(0xFFF7F9FB),
-        fontFamily: 'Arial',
+        },
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0369A1)),
+          scaffoldBackgroundColor: const Color(0xFFF7F9FB),
+          fontFamily: 'Arial',
+        ),
+        home: child,
       ),
-      home: child,
     ),
     child: const SignInPage(),
   );
