@@ -518,33 +518,47 @@ class _DashboardMetricsState extends State<_DashboardMetrics> {
                     : constraints.maxWidth > 540
                     ? 2
                     : 1;
-                return GridView.count(
-                  crossAxisCount: cols,
+                return GridView.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cols,
+                    mainAxisExtent: cols == 1
+                        ? 124
+                        : cols == 2
+                        ? 150
+                        : 170,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                  ),
+                  itemCount: items.length,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: cols == 1 ? 3.2 : 2.0,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  children: items
-                      .map(
-                        (item) => SurfaceCard(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(item.icon, color: item.color),
-                                const SizedBox(height: 10),
-                                Text(
-                                  item.title,
-                                  style: const TextStyle(
-                                    color: FleetColors.muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return SurfaceCard(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(item.icon, color: item.color),
+                            const SizedBox(height: 10),
+                            Text(
+                              item.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: FleetColors.muted,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
                                   item.value,
                                   style: TextStyle(
                                     color: item.color,
@@ -552,12 +566,13 @@ class _DashboardMetricsState extends State<_DashboardMetrics> {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
+                          ],
                         ),
-                      )
-                      .toList(),
+                      ),
+                    );
+                  },
                 );
               },
             ),
