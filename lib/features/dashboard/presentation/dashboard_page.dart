@@ -110,6 +110,7 @@ class FleetSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = AuthViewModel.currentUser?.name.trim();
     final accountName = name == null || name.isEmpty ? 'Administrator' : name;
+    final isAdmin = AuthViewModel.currentUser?.role == AppRole.admin;
     return Container(
       width: compact ? 76 : 256,
       color: FleetColors.navy,
@@ -156,13 +157,14 @@ class FleetSidebar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 32),
-          _NavTile(
-            icon: Icons.grid_view_outlined,
-            label: 'Dashboard',
-            selected: activeRoute == '/dashboard',
-            compact: compact,
-            onTap: () => _goToAdminRoute(context, '/dashboard'),
-          ),
+          if (isAdmin)
+            _NavTile(
+              icon: Icons.grid_view_outlined,
+              label: 'Dashboard',
+              selected: activeRoute == '/dashboard',
+              compact: compact,
+              onTap: () => _goToAdminRoute(context, '/dashboard'),
+            ),
           _NavTile(
             icon: Icons.directions_car_outlined,
             label: 'Cars',
@@ -186,7 +188,7 @@ class FleetSidebar extends StatelessWidget {
               onTap: () => _goToAdminRoute(context, '/employees'),
             ),
           const Spacer(),
-          if (!compact)
+          if (isAdmin && !compact)
             const Padding(
               padding: EdgeInsets.only(left: 8, bottom: 8),
               child: Text(
@@ -198,13 +200,14 @@ class FleetSidebar extends StatelessWidget {
                 ),
               ),
             ),
-          _NavTile(
-            icon: Icons.settings_outlined,
-            label: 'Settings',
-            selected: activeRoute == '/settings',
-            compact: compact,
-            onTap: () => _goToAdminRoute(context, '/settings'),
-          ),
+          if (isAdmin)
+            _NavTile(
+              icon: Icons.settings_outlined,
+              label: 'Settings',
+              selected: activeRoute == '/settings',
+              compact: compact,
+              onTap: () => _goToAdminRoute(context, '/settings'),
+            ),
           const SizedBox(height: 12),
           Container(
             padding: EdgeInsets.all(compact ? 4 : 10),
@@ -242,8 +245,8 @@ class FleetSidebar extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const Text(
-                            'Administrator',
+                          Text(
+                            isAdmin ? 'Administrator' : 'Employee',
                             style: TextStyle(
                               color: Color(0xFF94A3B8),
                               fontSize: 10,
@@ -349,27 +352,6 @@ class FleetTopbar extends StatelessWidget {
           const Text(
             'Overview',
             style: TextStyle(color: FleetColors.muted, fontSize: 13),
-          ),
-        const Spacer(),
-        IconButton(
-          onPressed: null,
-          icon: const Badge(
-            smallSize: 7,
-            child: Icon(Icons.notifications_none, color: FleetColors.muted),
-          ),
-        ),
-        if (!mobile)
-          const CircleAvatar(
-            radius: 16,
-            backgroundColor: Color(0xFFE0F2FE),
-            child: Text(
-              'A',
-              style: TextStyle(
-                color: FleetColors.blue,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
           ),
       ],
     ),

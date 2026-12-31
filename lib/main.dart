@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'features/auth/data/repositories/supabase_auth_repository.dart';
+import 'features/auth/domain/entities/app_user.dart';
 import 'features/auth/presentation/viewmodels/auth_view_model.dart';
 import 'features/auth/presentation/pages/sign_in_page.dart';
 import 'features/dashboard/presentation/dashboard_page.dart';
@@ -88,16 +89,29 @@ class FleetOpsApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'FleetOps',
       onGenerateRoute: (settings) {
-        if (settings.name == '/cars/details' && settings.arguments is Car) {
+        final isAdmin = AuthViewModel.currentUser?.role == AppRole.admin;
+        final requestedName = settings.name;
+        final routeName =
+            !isAdmin &&
+                (requestedName == '/dashboard' ||
+                    requestedName == '/employees' ||
+                    requestedName == '/settings')
+            ? '/cars'
+            : requestedName;
+        final routeSettings = routeName == requestedName
+            ? settings
+            : RouteSettings(name: routeName);
+
+        if (routeName == '/cars/details' && settings.arguments is Car) {
           return PageRouteBuilder<void>(
-            settings: settings,
+            settings: routeSettings,
             transitionDuration: Duration.zero,
             reverseTransitionDuration: Duration.zero,
             pageBuilder: (_, _, _) =>
                 CarDetailsPage(car: settings.arguments! as Car),
           );
         }
-        final page = switch (settings.name) {
+        final page = switch (routeName) {
           '/dashboard' => const DashboardPage(),
           '/cars' => const CarsPage(),
           '/bookings' => const BookingsPage(),
@@ -107,7 +121,7 @@ class FleetOpsApp extends StatelessWidget {
         };
         if (page == null) return null;
         return PageRouteBuilder<void>(
-          settings: settings,
+          settings: routeSettings,
           transitionDuration: Duration.zero,
           reverseTransitionDuration: Duration.zero,
           pageBuilder: (_, _, _) => page,

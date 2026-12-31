@@ -2,7 +2,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/fleet_theme.dart';
-import '../../../dashboard/presentation/dashboard_page.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../viewmodels/auth_view_model.dart';
@@ -67,13 +66,17 @@ class _SignInPageState extends State<SignInPage> {
             )
           : await _auth.signInEmployee(username: login, password: password);
       if (!mounted) return;
-      final nextPage = user.mustChangePassword
-          ? const ChangePasswordPage()
-          : const DashboardPage();
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute<void>(builder: (_) => nextPage),
-      );
+      if (user.mustChangePassword) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const ChangePasswordPage()),
+        );
+      } else {
+        Navigator.pushReplacementNamed(
+          context,
+          user.role == AppRole.admin ? '/dashboard' : '/cars',
+        );
+      }
     } on AuthFailure catch (failure) {
       if (mounted) setState(() => _error = failure.message);
     } finally {

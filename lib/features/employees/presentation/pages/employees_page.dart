@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/fleet_theme.dart';
+import '../../../auth/presentation/viewmodels/auth_view_model.dart';
 import '../../../shared/presentation/admin_page_shell.dart';
 import '../../../shared/widgets/admin_ui_components.dart';
 import '../../data/employee_admin_repository.dart';
@@ -16,6 +17,7 @@ class EmployeesPage extends StatefulWidget {
 class _EmployeesPageState extends State<EmployeesPage> {
   late final EmployeeAdminRepository _repository = EmployeeAdminRepository(
     Supabase.instance.client,
+    companyId: AuthViewModel.currentUser!.companyId,
   );
   late Future<List<EmployeeSummary>> _employees = _repository.getEmployees();
 
@@ -88,7 +90,18 @@ class _EmployeesPageState extends State<EmployeesPage> {
                 message: 'Add an employee to this company and branch to create their username and temporary password.',
               )
             else
-              ...employees.map((employee) => _EmployeeCard(employee: employee)),
+              ...employees.map(
+                (employee) => _EmployeeCard(
+                  employee: employee,
+                  onViewActivity: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => _EmployeeActivityDialog(
+                      repository: _repository,
+                      employee: employee,
+                    ),
+                  ),
+                ),
+              ),
           ],
         );
       },
@@ -213,9 +226,10 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
 }
 
 class _EmployeeCard extends StatelessWidget {
-  const _EmployeeCard({required this.employee});
+  const _EmployeeCard({required this.employee, required this.onViewActivity});
 
   final EmployeeSummary employee;
+  final VoidCallback onViewActivity;
 
   @override
   Widget build(BuildContext context) {
@@ -311,11 +325,170 @@ class _EmployeeCard extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: onViewActivity,
+                icon: const Icon(Icons.history),
+                label: const Text('View activity'),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+class _EmployeeActivityDialog extends StatelessWidget {
+  const _EmployeeActivityDialog({
+    required this.repository,
+    required this.employee,
+  });
+
+  final EmployeeAdminRepository repository;
+  final EmployeeSummary employee;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('${employee.name} activity'),
+    content: SizedBox(
+      width: 720,
+      height: 540,
+      child: FutureBuilder<EmployeeActivity>(
+        future: repository.getActivity(employee.userId),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Text(
+                'Could not load activity. Check that the bookings migration is applied. ${snapshot.error}',
+              ),
+            );
+          }
+          final activity = snapshot.data!;
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '@${employee.username} · ${employee.branchName} (${employee.branchCode})',
+                  style: const TextStyle(
+                    color: FleetColors.muted,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Login sessions',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                if (activity.sessions.isEmpty)
+                  const Text('No sign-in sessions recorded yet.')
+                else
+                  ...activity.sessions.map(
+                    (session) => _SessionRow(session: session),
+                  ),
+                const Divider(height: 28),
+                const Text(
+                  'Bookings created',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                if (activity.rentals.isEmpty)
+                  const Text('This employee has not created a booking yet.')
+                else
+                  ...activity.rentals.map(
+                    (rental) => _RentalRow(rental: rental),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Close'),
+      ),
+    ],
+  );
+}
+
+class _SessionRow extends StatelessWidget {
+  const _SessionRow({required this.session});
+
+  final EmployeeSessionEntry session;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    elevation: 0,
+    margin: const EdgeInsets.only(bottom: 8),
+    color: const Color(0xFFF7F9FB),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Wrap(
+        spacing: 18,
+        runSpacing: 10,
+        children: [
+          _ActivityField(
+            label: 'Logged in',
+            value: _formatTime(session.loginAt),
+          ),
+          _ActivityField(
+            label: 'Last activity',
+            value: _formatTime(session.lastSeenAt),
+          ),
+          _ActivityField(
+            label: 'Logged out',
+            value: session.logoutAt == null
+                ? 'Not recorded (app closed or session still open)'
+                : _formatTime(session.logoutAt),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _RentalRow extends StatelessWidget {
+  const _RentalRow({required this.rental});
+
+  final EmployeeRentalEntry rental;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    elevation: 0,
+    margin: const EdgeInsets.only(bottom: 8),
+    color: const Color(0xFFF7F9FB),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${rental.carName} · ${rental.carCategory} · ${rental.carPlate}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Customer: ${rental.customerName} · Pickup: ${_formatTime(rental.pickupAt)} · ${rental.rentalDays} days',
+            style: const TextStyle(color: FleetColors.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            '${rental.isWeddingBooking ? 'Wedding' : 'Regular'} · ${rental.rentalType == 'withDriver' ? 'With driver' : 'Without driver'} · ${rental.status}',
+            style: const TextStyle(color: FleetColors.muted, fontSize: 12),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _ActivityField extends StatelessWidget {

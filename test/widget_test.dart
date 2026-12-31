@@ -73,11 +73,16 @@ void main() {
     await tester.tap(find.text('Sign in as Employee'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Dashboard'), findsWidgets);
+    expect(find.text('Dashboard'), findsNothing);
+    expect(find.text('Employees'), findsNothing);
+    expect(find.text('Settings'), findsNothing);
+    expect(find.text('Cars'), findsWidgets);
+    expect(find.text('Bookings'), findsOneWidget);
     expect(AuthViewModel.currentUser?.branchId, 'branch-2');
   });
 
   testWidgets('car card opens vehicle details', (tester) async {
+    AuthViewModel.currentUser = _appUser(AppRole.admin);
     const car = Car(
       id: 'car-1',
       name: 'Toyota Corolla',
@@ -107,6 +112,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('VIN-TEST-001'), findsOneWidget);
     expect(find.text('Mona Salem'), findsOneWidget);
+  });
+
+  testWidgets('employees only see available cars and cannot add a car', (
+    tester,
+  ) async {
+    AuthViewModel.currentUser = _appUser(AppRole.employee);
+    const available = Car(
+      id: 'available-1',
+      name: 'Toyota Corolla',
+      category: 'Sedan',
+      plate: 'ABC 123',
+      dailyRate: 1500,
+      status: CarRentalStatus.available,
+    );
+    const rented = Car(
+      id: 'rented-1',
+      name: 'BMW 5 Series',
+      category: 'Luxury',
+      plate: 'XYZ 987',
+      dailyRate: 2500,
+      status: CarRentalStatus.rented,
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(home: CarsPage(cars: [available, rented])),
+    );
+
+    expect(find.text('Toyota Corolla'), findsOneWidget);
+    expect(find.text('BMW 5 Series'), findsNothing);
+    expect(find.text('Add car'), findsNothing);
+    expect(find.text('Rented'), findsNothing);
+    expect(find.text('Bookings'), findsOneWidget);
   });
 }
 
@@ -142,3 +179,13 @@ class _TestAuthRepository implements AuthRepository {
         sessionId: 'session-1',
       );
 }
+
+AppUser _appUser(AppRole role) => AppUser(
+  name: role == AppRole.admin ? 'Workspace owner' : 'Sam Employee',
+  email: 'user@test.example',
+  username: 'user',
+  companyId: 'company-1',
+  branchId: 'branch-1',
+  role: role,
+  sessionId: 'session-1',
+);

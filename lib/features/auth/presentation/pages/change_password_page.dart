@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/fleet_theme.dart';
-import '../../../dashboard/presentation/dashboard_page.dart';
+import '../../domain/entities/app_user.dart';
 import '../viewmodels/auth_view_model.dart';
 
 class ChangePasswordPage extends StatefulWidget {
@@ -43,9 +43,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     try {
       await AuthViewModel().changePassword(password);
       if (!mounted) return;
-      Navigator.pushReplacement(
+      Navigator.pushReplacementNamed(
         context,
-        MaterialPageRoute<void>(builder: (_) => const DashboardPage()),
+        AuthViewModel.currentUser?.role == AppRole.admin
+            ? '/dashboard'
+            : '/cars',
       );
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());

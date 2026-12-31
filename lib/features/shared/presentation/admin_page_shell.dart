@@ -81,42 +81,62 @@ class AdminBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isAdmin = AuthViewModel.currentUser?.role == AppRole.admin;
-    final selectedIndex = switch (activeRoute) {
-      '/cars' => 1,
-      '/bookings' => 2,
-      '/employees' when isAdmin => 3,
-      _ => 0,
-    };
+    final selectedIndex = isAdmin
+        ? switch (activeRoute) {
+            '/cars' => 1,
+            '/bookings' => 2,
+            '/employees' => 3,
+            _ => 0,
+          }
+        : switch (activeRoute) {
+            '/bookings' => 1,
+            _ => 0,
+          };
     return NavigationBar(
       selectedIndex: selectedIndex,
       onDestinationSelected: (index) {
-        final page = switch (index) {
-          1 => '/cars',
-          2 => '/bookings',
-          3 when isAdmin => '/employees',
-          _ => '/dashboard',
-        };
+        final page = isAdmin
+            ? switch (index) {
+                1 => '/cars',
+                2 => '/bookings',
+                3 => '/employees',
+                _ => '/dashboard',
+              }
+            : switch (index) {
+                1 => '/bookings',
+                _ => '/cars',
+              };
         if (page != activeRoute) Navigator.pushReplacementNamed(context, page);
       },
-      destinations: [
-        const NavigationDestination(
-          icon: Icon(Icons.grid_view_outlined),
-          label: 'Home',
-        ),
-        const NavigationDestination(
-          icon: Icon(Icons.directions_car_outlined),
-          label: 'Cars',
-        ),
-        const NavigationDestination(
-          icon: Icon(Icons.calendar_month_outlined),
-          label: 'Bookings',
-        ),
-        if (isAdmin)
-          const NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            label: 'Employees',
-          ),
-      ],
+      destinations: isAdmin
+          ? const [
+              NavigationDestination(
+                icon: Icon(Icons.grid_view_outlined),
+                label: 'Dashboard',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.directions_car_outlined),
+                label: 'Cars',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.calendar_month_outlined),
+                label: 'Bookings',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.people_outline),
+                label: 'Employees',
+              ),
+            ]
+          : const [
+              NavigationDestination(
+                icon: Icon(Icons.directions_car_outlined),
+                label: 'Cars',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.calendar_month_outlined),
+                label: 'Bookings',
+              ),
+            ],
     );
   }
 }

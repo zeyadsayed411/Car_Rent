@@ -55,7 +55,7 @@ npx --yes supabase@latest functions deploy create-employee
 npx --yes supabase@latest functions deploy complete-password-change
 ```
 
-The admin creates an employee by entering a name, unique username, and branch code. A temporary password is generated and shown once. The employee must change it on first sign-in. Admins can see employee sign-in, last-seen, and explicit sign-out timestamps. If the app closes or loses connection without signing out, there is no reliable exact logout time; the page labels that session accordingly.
+The admin creates an employee by entering a name, unique username, and branch code. The membership stores `company_id` and `branch_id`; the branch code is kept on the related branch record, and usernames are globally unique across companies and branches. Employee login resolves that one membership to the correct company and branch. A temporary password is generated and shown once. The employee must change it on first sign-in. Admins can see employee sign-in, last-seen, explicit sign-out timestamps, and bookings created by each employee. If the app closes or loses connection without signing out, there is no reliable exact logout time; the page labels that session accordingly.
 
 Supabase's default email sender is for project-team testing. If admins need invitation email delivery to arbitrary Gmail addresses, configure a custom SMTP provider under Authentication → SMTP Settings. Keep SMTP credentials only in Supabase, never in Flutter or GitHub.
 

@@ -32,10 +32,14 @@ class _CarsPageState extends State<CarsPage> {
   void initState() {
     super.initState();
     if (widget.cars == null) {
-      _viewModel = CarsViewModel(
-        SupabaseCarsRepository(Supabase.instance.client),
-      );
-      _loadCars();
+      try {
+        _viewModel = CarsViewModel(
+          SupabaseCarsRepository(Supabase.instance.client),
+        );
+        _loadCars();
+      } catch (error) {
+        _loadError = error.toString();
+      }
     }
   }
 
@@ -60,6 +64,7 @@ class _CarsPageState extends State<CarsPage> {
   }
 
   Future<void> _addCar() async {
+    if (AuthViewModel.currentUser?.role != AppRole.admin) return;
     final values = await showDialog<Map<String, Object?>>(
       context: context,
       builder: (_) => const AddCarDialog(),
@@ -101,9 +106,14 @@ class _CarsPageState extends State<CarsPage> {
   Widget build(BuildContext context) {
     final allCars = widget.cars ?? _loadedCars;
     final isAdmin = AuthViewModel.currentUser?.role == AppRole.admin;
-    final cars = _statusFilter == null
+    final carsForUser = isAdmin
         ? allCars
-        : allCars.where((car) => car.status == _statusFilter).toList();
+        : allCars
+              .where((car) => car.status == CarRentalStatus.available)
+              .toList(growable: false);
+    final cars = isAdmin && _statusFilter != null
+        ? carsForUser.where((car) => car.status == _statusFilter).toList()
+        : carsForUser;
 
     return AdminPageShell(
       title: 'Cars',
@@ -133,31 +143,37 @@ class _CarsPageState extends State<CarsPage> {
               message: _loadError!,
             )
           else ...[
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _StatusFilterChip(
-                  label: 'All cars',
-                  selected: _statusFilter == null,
-                  onTap: () => setState(() => _statusFilter = null),
-                ),
-                for (final status in CarRentalStatus.values)
+            if (isAdmin) ...[
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
                   _StatusFilterChip(
-                    label: _statusLabel(status),
-                    selected: _statusFilter == status,
-                    onTap: () => setState(() => _statusFilter = status),
+                    label: 'All cars',
+                    selected: _statusFilter == null,
+                    onTap: () => setState(() => _statusFilter = null),
                   ),
-              ],
-            ),
-            const SizedBox(height: 18),
+                  for (final status in CarRentalStatus.values)
+                    _StatusFilterChip(
+                      label: _statusLabel(status),
+                      selected: _statusFilter == status,
+                      onTap: () => setState(() => _statusFilter = status),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 18),
+            ],
             if (cars.isEmpty)
               AdminEmptyState(
                 icon: Icons.directions_car_outlined,
-                title: allCars.isEmpty ? 'No vehicles yet' : 'No matching cars',
-                message: allCars.isEmpty
-                    ? 'Add a vehicle to see its photo, rental status and fleet details here.'
-                    : 'There are no vehicles with this rental status.',
+                title: isAdmin
+                    ? (allCars.isEmpty ? 'No vehicles yet' : 'No matching cars')
+                    : 'No cars available for rent',
+                message: isAdmin
+                    ? (allCars.isEmpty
+                          ? 'Add a vehicle to see its photo, rental status and fleet details here.'
+                          : 'There are no vehicles with this rental status.')
+                    : 'Available cars will appear here when the branch fleet has vehicles ready for booking.',
               )
             else
               LayoutBuilder(
