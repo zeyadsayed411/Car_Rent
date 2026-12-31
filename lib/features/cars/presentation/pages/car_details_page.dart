@@ -23,13 +23,16 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   late Car _car = widget.car;
 
   Future<void> _updateStatus() async {
-    final values = await showDialog<Map<String, Object?>>(
-      context: context,
-      builder: (_) => UpdateCarStatusDialog(car: _car),
-    );
-    if (values == null || !mounted) return;
     final user = AuthViewModel.currentUser;
     if (user == null) return;
+    final values = await showDialog<Map<String, Object?>>(
+      context: context,
+      builder: (_) => UpdateCarStatusDialog(
+        car: _car,
+        canSetMaintenance: user.role == AppRole.admin,
+      ),
+    );
+    if (values == null || !mounted) return;
     try {
       final viewModel = CarsViewModel(
         SupabaseCarsRepository(Supabase.instance.client),
@@ -70,7 +73,10 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
             final photo = _CarHeroPhoto(car: _car);
             final overview = _VehicleOverview(
               car: _car,
-              onUpdateStatus: AuthViewModel.currentUser?.role == AppRole.admin
+              onUpdateStatus:
+                  AuthViewModel.currentUser?.role == AppRole.admin ||
+                      (AuthViewModel.currentUser?.role == AppRole.employee &&
+                          _car.status != CarRentalStatus.maintenance)
                   ? _updateStatus
                   : null,
             );
@@ -209,7 +215,11 @@ class _VehicleOverview extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: onUpdateStatus,
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('Update status'),
+              label: Text(
+                car.status == CarRentalStatus.available
+                    ? 'Rent / update status'
+                    : 'Return / update status',
+              ),
             ),
           ),
         ],

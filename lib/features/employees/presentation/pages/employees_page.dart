@@ -47,6 +47,41 @@ class _EmployeesPageState extends State<EmployeesPage> {
     );
   }
 
+  Future<void> _resetEmployeePassword(EmployeeSummary employee) async {
+    final temporaryPassword = await showDialog<String>(
+      context: context,
+      builder: (context) => _ResetEmployeePasswordDialog(employee: employee),
+    );
+    if (temporaryPassword == null || !mounted) return;
+    try {
+      await _repository.resetEmployeePassword(
+        userId: employee.userId,
+        temporaryPassword: temporaryPassword,
+      );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Temporary password set'),
+          content: SelectableText(
+            'Username: ${employee.username}\nTemporary password: $temporaryPassword\n\nShare it with the employee. They must choose a new password of at least 8 characters after signing in.',
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not reset password: $error')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AdminPageShell(
     title: 'Employees',
@@ -93,6 +128,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
               ...employees.map(
                 (employee) => _EmployeeCard(
                   employee: employee,
+                  onResetPassword: () => _resetEmployeePassword(employee),
                   onViewActivity: () => showDialog<void>(
                     context: context,
                     builder: (_) => _EmployeeActivityDialog(
@@ -122,6 +158,8 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
   final _name = TextEditingController();
   final _username = TextEditingController();
   final _branchCode = TextEditingController();
+  final _temporaryPassword = TextEditingController();
+  bool _showTemporaryPassword = false;
   bool _busy = false;
   String? _error;
 
@@ -130,15 +168,19 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
     _name.dispose();
     _username.dispose();
     _branchCode.dispose();
+    _temporaryPassword.dispose();
     super.dispose();
   }
 
   Future<void> _create() async {
     if (_name.text.trim().isEmpty ||
         _username.text.trim().isEmpty ||
-        _branchCode.text.trim().isEmpty) {
+        _branchCode.text.trim().isEmpty ||
+        _temporaryPassword.text.length < 8) {
       setState(
-        () => _error = 'Complete the employee name, username, and branch code.',
+        () => _error = _temporaryPassword.text.length < 8
+            ? 'Set a temporary password with at least 8 characters.'
+            : 'Complete the employee name, username, and branch code.',
       );
       return;
     }
@@ -151,6 +193,7 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
         name: _name.text,
         username: _username.text,
         branchCode: _branchCode.text,
+        temporaryPassword: _temporaryPassword.text,
       );
       if (mounted) Navigator.pop(context, employee);
     } catch (error) {
@@ -170,7 +213,7 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'A temporary password will be generated. The employee must change it on first sign-in.',
+              'Set a temporary password for the employee. They must change it on first sign-in.',
               style: TextStyle(color: FleetColors.muted, fontSize: 12),
             ),
             const SizedBox(height: 16),
@@ -197,6 +240,29 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
               decoration: const InputDecoration(
                 labelText: 'Branch code',
                 border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _temporaryPassword,
+              obscureText: !_showTemporaryPassword,
+              decoration: InputDecoration(
+                labelText: 'Temporary password',
+                helperText: 'At least 8 characters.',
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  tooltip: _showTemporaryPassword
+                      ? 'Hide password'
+                      : 'Show password',
+                  onPressed: () => setState(
+                    () => _showTemporaryPassword = !_showTemporaryPassword,
+                  ),
+                  icon: Icon(
+                    _showTemporaryPassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                ),
               ),
             ),
             if (_error != null) ...[
@@ -226,9 +292,14 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
 }
 
 class _EmployeeCard extends StatelessWidget {
-  const _EmployeeCard({required this.employee, required this.onViewActivity});
+  const _EmployeeCard({
+    required this.employee,
+    required this.onResetPassword,
+    required this.onViewActivity,
+  });
 
   final EmployeeSummary employee;
+  final VoidCallback onResetPassword;
   final VoidCallback onViewActivity;
 
   @override
@@ -326,19 +397,124 @@ class _EmployeeCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
-                onPressed: onViewActivity,
-                icon: const Icon(Icons.history),
-                label: const Text('View activity'),
-              ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: onResetPassword,
+                  icon: const Icon(Icons.lock_reset_outlined),
+                  label: const Text('Reset password'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onViewActivity,
+                  icon: const Icon(Icons.history),
+                  label: const Text('View activity'),
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _ResetEmployeePasswordDialog extends StatefulWidget {
+  const _ResetEmployeePasswordDialog({required this.employee});
+
+  final EmployeeSummary employee;
+
+  @override
+  State<_ResetEmployeePasswordDialog> createState() =>
+      _ResetEmployeePasswordDialogState();
+}
+
+class _ResetEmployeePasswordDialogState
+    extends State<_ResetEmployeePasswordDialog> {
+  final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
+  bool _showPassword = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirmPassword.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_password.text.length < 8) {
+      setState(() => _error = 'Use at least 8 characters.');
+      return;
+    }
+    if (_password.text != _confirmPassword.text) {
+      setState(() => _error = 'The passwords do not match.');
+      return;
+    }
+    Navigator.pop(context, _password.text);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Reset ${widget.employee.name}’s password'),
+    content: SizedBox(
+      width: 420,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Set a temporary password. The employee must change it at the next sign-in.',
+            style: TextStyle(color: FleetColors.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _password,
+            obscureText: !_showPassword,
+            decoration: InputDecoration(
+              labelText: 'Temporary password',
+              helperText: 'At least 8 characters.',
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(
+                tooltip: _showPassword ? 'Hide password' : 'Show password',
+                onPressed: () => setState(() => _showPassword = !_showPassword),
+                icon: Icon(
+                  _showPassword
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _confirmPassword,
+            obscureText: !_showPassword,
+            decoration: const InputDecoration(
+              labelText: 'Confirm temporary password',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(_error!, style: const TextStyle(color: Color(0xFFB42318))),
+          ],
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _submit,
+        child: const Text('Set temporary password'),
+      ),
+    ],
+  );
 }
 
 class _EmployeeActivityDialog extends StatelessWidget {

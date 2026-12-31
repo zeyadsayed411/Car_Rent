@@ -26,9 +26,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   Future<void> _save() async {
     final password = _passwordController.text;
-    if (password.length < 10) {
+    if (password.length < 8) {
       setState(
-        () => _error = 'Use at least 10 characters for your new password.',
+        () => _error = 'Use at least 8 characters for your new password.',
       );
       return;
     }
@@ -92,6 +92,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                   obscureText: true,
                   decoration: const InputDecoration(
                     labelText: 'New password',
+                    helperText: 'At least 8 characters.',
                     prefixIcon: Icon(Icons.lock_outline),
                     border: OutlineInputBorder(),
                   ),

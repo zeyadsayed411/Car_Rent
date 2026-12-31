@@ -81,17 +81,16 @@ class SupabaseCarsRepository implements CarsRepository {
     DateTime? rentalEndsAt,
   }) async {
     final row = await _client
-        .from('cars')
-        .update({
-          'status': status.name,
-          'current_renter': _clean(currentRenter),
-          'rental_ends_at': rentalEndsAt?.toIso8601String(),
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
-        })
-        .eq('id', carId)
-        .eq('company_id', companyId)
-        .eq('branch_id', branchId)
-        .select()
+        .rpc(
+          'update_car_rental_status',
+          params: {
+            'target_car_id': carId,
+            'target_branch_id': branchId,
+            'new_status': status.name,
+            'new_current_renter': _clean(currentRenter),
+            'new_rental_ends_at': rentalEndsAt?.toUtc().toIso8601String(),
+          },
+        )
         .single();
     return _fromRow(row);
   }

@@ -3,9 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/entities/car.dart';
 
 class UpdateCarStatusDialog extends StatefulWidget {
-  const UpdateCarStatusDialog({required this.car, super.key});
+  const UpdateCarStatusDialog({
+    required this.car,
+    this.canSetMaintenance = false,
+    super.key,
+  });
 
   final Car car;
+  final bool canSetMaintenance;
 
   @override
   State<UpdateCarStatusDialog> createState() => _UpdateCarStatusDialogState();
@@ -52,14 +57,20 @@ class _UpdateCarStatusDialogState extends State<UpdateCarStatusDialog> {
             DropdownButtonFormField<CarRentalStatus>(
               initialValue: _status,
               decoration: const InputDecoration(labelText: 'Status'),
-              items: CarRentalStatus.values
-                  .map(
-                    (status) => DropdownMenuItem(
-                      value: status,
-                      child: Text(_statusLabel(status)),
-                    ),
-                  )
-                  .toList(),
+              items:
+                  (widget.canSetMaintenance
+                          ? CarRentalStatus.values
+                          : const [
+                              CarRentalStatus.available,
+                              CarRentalStatus.rented,
+                            ])
+                      .map(
+                        (status) => DropdownMenuItem(
+                          value: status,
+                          child: Text(_statusLabel(status)),
+                        ),
+                      )
+                      .toList(),
               onChanged: (value) {
                 if (value != null) setState(() => _status = value);
               },

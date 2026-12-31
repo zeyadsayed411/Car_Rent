@@ -225,8 +225,8 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> changePassword(String password) async {
-    if (password.length < 10) {
-      throw const AuthFailure('Choose a password with at least 10 characters.');
+    if (password.length < 8) {
+      throw const AuthFailure('Choose a password with at least 8 characters.');
     }
     try {
       await _client.auth.updateUser(UserAttributes(password: password));

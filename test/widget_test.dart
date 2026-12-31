@@ -1,9 +1,11 @@
 import 'package:car_rent/features/auth/domain/entities/app_user.dart';
 import 'package:car_rent/features/auth/domain/repositories/auth_repository.dart';
+import 'package:car_rent/features/auth/presentation/pages/change_password_page.dart';
 import 'package:car_rent/features/auth/presentation/viewmodels/auth_view_model.dart';
 import 'package:car_rent/features/cars/domain/entities/car.dart';
 import 'package:car_rent/features/cars/presentation/pages/car_details_page.dart';
 import 'package:car_rent/features/cars/presentation/pages/cars_page.dart';
+import 'package:car_rent/features/cars/presentation/pages/update_car_status_dialog.dart';
 import 'package:car_rent/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +36,25 @@ void main() {
     await tester.tap(find.byTooltip('Show password'));
     await tester.pump();
     expect(tester.widget<TextField>(passwordField).obscureText, isFalse);
+  });
+
+  testWidgets('new password requires at least 8 characters', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ChangePasswordPage()));
+    await tester.enterText(
+      find.widgetWithText(TextField, 'New password'),
+      '1234567',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Confirm new password'),
+      '1234567',
+    );
+    await tester.tap(find.text('Save password and continue'));
+    await tester.pump();
+
+    expect(
+      find.text('Use at least 8 characters for your new password.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('admin sign in opens the dashboard', (tester) async {
@@ -114,7 +135,7 @@ void main() {
     expect(find.text('Mona Salem'), findsOneWidget);
   });
 
-  testWidgets('employees only see available cars and cannot add a car', (
+  testWidgets('employees can see rentable cars and cannot add a car', (
     tester,
   ) async {
     AuthViewModel.currentUser = _appUser(AppRole.employee);
@@ -134,16 +155,55 @@ void main() {
       dailyRate: 2500,
       status: CarRentalStatus.rented,
     );
+    const maintenance = Car(
+      id: 'maintenance-1',
+      name: 'Audi A4',
+      category: 'Sedan',
+      plate: 'MNT 004',
+      dailyRate: 1800,
+      status: CarRentalStatus.maintenance,
+    );
 
     await tester.pumpWidget(
-      const MaterialApp(home: CarsPage(cars: [available, rented])),
+      const MaterialApp(home: CarsPage(cars: [available, rented, maintenance])),
     );
 
     expect(find.text('Toyota Corolla'), findsOneWidget);
-    expect(find.text('BMW 5 Series'), findsNothing);
+    expect(find.text('BMW 5 Series'), findsOneWidget);
+    expect(find.text('Audi A4'), findsNothing);
     expect(find.text('Add car'), findsNothing);
-    expect(find.text('Rented'), findsNothing);
+    expect(find.text('Rented'), findsWidgets);
+    expect(find.text('Maintenance'), findsNothing);
     expect(find.text('Bookings'), findsOneWidget);
+  });
+
+  testWidgets('employee rental status dialog collects renter and duration', (
+    tester,
+  ) async {
+    const car = Car(
+      id: 'available-1',
+      name: 'Toyota Corolla',
+      category: 'Sedan',
+      plate: 'ABC 123',
+      dailyRate: 1500,
+      status: CarRentalStatus.available,
+    );
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: UpdateCarStatusDialog(car: car, canSetMaintenance: false),
+      ),
+    );
+
+    await tester.tap(find.byType(DropdownButton<CarRentalStatus>));
+    await tester.pumpAndSettle();
+    expect(find.text('Maintenance'), findsNothing);
+    await tester.tap(find.text('Rented').last);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, 'Rented by'), findsOneWidget);
+    expect(
+      find.widgetWithText(TextFormField, 'Rental duration (days)'),
+      findsOneWidget,
+    );
   });
 }
 

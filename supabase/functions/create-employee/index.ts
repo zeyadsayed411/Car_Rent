@@ -11,11 +11,6 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   headers: { ...corsHeaders, 'Content-Type': 'application/json' },
 });
 
-function makeTemporaryPassword(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
-  return `Aa1!${Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('')}`;
-}
-
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
@@ -52,8 +47,12 @@ Deno.serve(async (request) => {
     const username = String(body.username ?? '').trim().toLowerCase();
     const displayName = String(body.display_name ?? '').trim();
     const branchCode = String(body.branch_code ?? '').trim().toUpperCase();
+    const temporaryPassword = String(body.temporary_password ?? '');
     if (!/^[a-z0-9._-]{3,32}$/.test(username) || displayName.length < 2 || !branchCode) {
       return json({ error: 'Enter a valid username, employee name, and branch code.' }, 400);
+    }
+    if (temporaryPassword.length < 8) {
+      return json({ error: 'Temporary passwords must contain at least 8 characters.' }, 400);
     }
 
     const { data: branch } = await service
@@ -65,7 +64,6 @@ Deno.serve(async (request) => {
     if (!branch) return json({ error: 'This branch does not belong to your company.' }, 400);
 
     const authLoginEmail = `employee-${crypto.randomUUID()}@login.carrent.app`;
-    const temporaryPassword = makeTemporaryPassword();
     const { data: created, error: createError } = await service.auth.admin.createUser({
       email: authLoginEmail,
       password: temporaryPassword,

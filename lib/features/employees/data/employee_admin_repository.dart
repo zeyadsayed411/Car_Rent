@@ -172,6 +172,7 @@ class EmployeeAdminRepository {
     required String name,
     required String username,
     required String branchCode,
+    required String temporaryPassword,
   }) async {
     final response = await _client.functions.invoke(
       'create-employee',
@@ -179,6 +180,7 @@ class EmployeeAdminRepository {
         'display_name': name.trim(),
         'username': username.trim().toLowerCase(),
         'branch_code': branchCode.trim().toUpperCase(),
+        'temporary_password': temporaryPassword,
       },
     );
     final data = response.data;
@@ -192,6 +194,23 @@ class EmployeeAdminRepository {
       username: data['username'] as String,
       temporaryPassword: data['temporary_password'] as String,
     );
+  }
+
+  Future<void> resetEmployeePassword({
+    required String userId,
+    required String temporaryPassword,
+  }) async {
+    final response = await _client.functions.invoke(
+      'reset-employee-password',
+      body: {'user_id': userId, 'temporary_password': temporaryPassword},
+    );
+    final data = response.data;
+    if (response.status < 200 ||
+        response.status >= 300 ||
+        data is! Map<String, dynamic>) {
+      final message = data is Map ? data['error']?.toString() : null;
+      throw Exception(message ?? 'Could not reset employee password.');
+    }
   }
 }
 

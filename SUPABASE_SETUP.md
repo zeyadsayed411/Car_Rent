@@ -52,10 +52,11 @@ Deploy these functions to the same Supabase project. The service role key stays 
 ```powershell
 npx --yes supabase@latest functions deploy username-login
 npx --yes supabase@latest functions deploy create-employee
+npx --yes supabase@latest functions deploy reset-employee-password
 npx --yes supabase@latest functions deploy complete-password-change
 ```
 
-The admin creates an employee by entering a name, unique username, and branch code. The membership stores `company_id` and `branch_id`; the branch code is kept on the related branch record, and usernames are globally unique across companies and branches. Employee login resolves that one membership to the correct company and branch. A temporary password is generated and shown once. The employee must change it on first sign-in. Admins can see employee sign-in, last-seen, explicit sign-out timestamps, and bookings created by each employee. If the app closes or loses connection without signing out, there is no reliable exact logout time; the page labels that session accordingly.
+The admin creates an employee by entering a name, unique username, branch code, and temporary password of at least 8 characters. The temporary password is shown once. On first sign-in, the employee must choose a new password of at least 8 characters. Admins can reset an employee password from the Employees page by setting another temporary password; the employee must change it at the next sign-in. The membership stores `company_id` and `branch_id`; the branch code is kept on the related branch record, and usernames are globally unique across companies and branches. Employee login resolves that one membership to the correct company and branch. Admins can see employee sign-in, last-seen, explicit sign-out timestamps, and bookings created by each employee. If the app closes or loses connection without signing out, there is no reliable exact logout time; the page labels that session accordingly.
 
 Supabase's default email sender is for project-team testing. If admins need invitation email delivery to arbitrary Gmail addresses, configure a custom SMTP provider under Authentication → SMTP Settings. Keep SMTP credentials only in Supabase, never in Flutter or GitHub.
 
@@ -96,3 +97,5 @@ The run script passes these values as Dart defines. When a car is saved, `public
 The cars table is created by `supabase/migrations/202612300003_cars_cloudinary_images.sql`. Apply that migration to the hosted project before using **Add car**. Reads are scoped to the signed-in user's company and branch, and only admins can add cars.
 
 Staff-created customer bookings are stored by `supabase/migrations/202612300004_bookings.sql`. The migration lets admins and employees create reservations in their branch and prevents overlapping confirmed bookings for the same car. Apply it before using **Add booking**.
+
+The migration `supabase/migrations/202612300005_employee_rental_status.sql` adds a restricted database function that lets an active admin or employee set a car to available or rented in their branch. Employees cannot set maintenance or edit other car details. Apply it before using **Rent / update status** in car details. Renting requires the renter name and a duration in days; returning the car to available clears the current renter and end date.

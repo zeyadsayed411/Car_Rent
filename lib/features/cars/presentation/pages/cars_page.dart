@@ -109,9 +109,9 @@ class _CarsPageState extends State<CarsPage> {
     final carsForUser = isAdmin
         ? allCars
         : allCars
-              .where((car) => car.status == CarRentalStatus.available)
+              .where((car) => car.status != CarRentalStatus.maintenance)
               .toList(growable: false);
-    final cars = isAdmin && _statusFilter != null
+    final cars = _statusFilter != null
         ? carsForUser.where((car) => car.status == _statusFilter).toList()
         : carsForUser;
 
@@ -143,37 +143,41 @@ class _CarsPageState extends State<CarsPage> {
               message: _loadError!,
             )
           else ...[
-            if (isAdmin) ...[
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _StatusFilterChip(
+                  label: 'All cars',
+                  selected: _statusFilter == null,
+                  onTap: () => setState(() => _statusFilter = null),
+                ),
+                for (final status
+                    in isAdmin
+                        ? CarRentalStatus.values
+                        : const [
+                            CarRentalStatus.available,
+                            CarRentalStatus.rented,
+                          ])
                   _StatusFilterChip(
-                    label: 'All cars',
-                    selected: _statusFilter == null,
-                    onTap: () => setState(() => _statusFilter = null),
+                    label: _statusLabel(status),
+                    selected: _statusFilter == status,
+                    onTap: () => setState(() => _statusFilter = status),
                   ),
-                  for (final status in CarRentalStatus.values)
-                    _StatusFilterChip(
-                      label: _statusLabel(status),
-                      selected: _statusFilter == status,
-                      onTap: () => setState(() => _statusFilter = status),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 18),
-            ],
+              ],
+            ),
+            const SizedBox(height: 18),
             if (cars.isEmpty)
               AdminEmptyState(
                 icon: Icons.directions_car_outlined,
-                title: isAdmin
-                    ? (allCars.isEmpty ? 'No vehicles yet' : 'No matching cars')
-                    : 'No cars available for rent',
-                message: isAdmin
-                    ? (allCars.isEmpty
+                title: allCars.isEmpty
+                    ? (isAdmin ? 'No vehicles yet' : 'No cars in this branch')
+                    : 'No matching cars',
+                message: allCars.isEmpty
+                    ? (isAdmin
                           ? 'Add a vehicle to see its photo, rental status and fleet details here.'
-                          : 'There are no vehicles with this rental status.')
-                    : 'Available cars will appear here when the branch fleet has vehicles ready for booking.',
+                          : 'Cars assigned to this branch will appear here.')
+                    : 'There are no vehicles with this rental status.',
               )
             else
               LayoutBuilder(
