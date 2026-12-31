@@ -8,6 +8,8 @@ class CashTransaction {
     required this.occurredAt,
     this.partyName,
     this.note,
+    this.carName,
+    this.carPlate,
   });
 
   final String id;
@@ -18,4 +20,6 @@ class CashTransaction {
   final DateTime occurredAt;
   final String? partyName;
   final String? note;
+  final String? carName;
+  final String? carPlate;
 }

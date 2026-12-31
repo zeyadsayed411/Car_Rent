@@ -275,6 +275,13 @@ class _AccountsPageState extends State<AccountsPage> {
                             [
                               if ((row.partyName ?? '').isNotEmpty)
                                 row.partyName!,
+                              if ((row.carName ?? '').isNotEmpty)
+                                [
+                                  row.carName!,
+                                  if ((row.carPlate ?? '').isNotEmpty)
+                                    row.carPlate!,
+                                ].join(' · '),
+                              _paymentMethodLabel(l10n, row.paymentMethod),
                               if ((row.note ?? '').isNotEmpty) row.note!,
                               '${row.occurredAt.year}-${row.occurredAt.month.toString().padLeft(2, '0')}-${row.occurredAt.day.toString().padLeft(2, '0')}',
                             ].join(' · '),
@@ -443,6 +450,7 @@ class _TransactionDialogState extends State<_TransactionDialog> {
                 items:
                     {
                           'cash': l10n.cash,
+                          'instapay': l10n.instapay,
                           'bank_transfer': l10n.bankTransfer,
                           'card': l10n.card,
                           'mobile_wallet': l10n.wallet,
@@ -531,4 +539,14 @@ String _categoryLabel(AppLocalizations l10n, String category) =>
       'refund' => l10n.refund,
       'other_income' => l10n.otherIncome,
       _ => l10n.otherExpense,
+    };
+
+String _paymentMethodLabel(AppLocalizations l10n, String method) =>
+    switch (method) {
+      'cash' => l10n.cash,
+      'instapay' => l10n.instapay,
+      'mobile_wallet' => l10n.wallet,
+      'bank_transfer' => l10n.bankTransfer,
+      'card' => l10n.card,
+      _ => method,
     };

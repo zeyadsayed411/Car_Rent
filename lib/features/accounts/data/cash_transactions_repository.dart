@@ -13,7 +13,7 @@ class CashTransactionsRepository {
   }) async {
     var query = _client
         .from('cash_transactions')
-        .select()
+        .select('*, cars(name, plate)')
         .eq('company_id', companyId)
         .eq('branch_id', branchId);
     if (from != null) {
@@ -31,6 +31,8 @@ class CashTransactionsRepository {
             occurredAt: DateTime.parse(row['occurred_at'] as String).toLocal(),
             partyName: row['party_name'] as String?,
             note: row['note'] as String?,
+            carName: (row['cars'] as Map<String, dynamic>?)?['name'] as String?,
+            carPlate: (row['cars'] as Map<String, dynamic>?)?['plate'] as String?,
           ),
         )
         .toList(growable: false);

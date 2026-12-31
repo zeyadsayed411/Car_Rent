@@ -13,6 +13,7 @@ import '../../accounts/data/cash_transactions_repository.dart';
 import '../../accounts/domain/entities/cash_transaction.dart';
 import '../../bookings/data/repositories/supabase_bookings_repository.dart';
 import '../../cars/data/repositories/supabase_cars_repository.dart';
+import '../../cars/domain/entities/car.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
@@ -421,11 +422,13 @@ class _DashboardMetricsState extends State<_DashboardMetrics> {
         .fold<num>(0, (sum, row) => sum + row.amount);
     return _DashboardData(
       availableCars: carRows
-          .where((car) => car.status.name == 'available')
+          .where((car) => car.status == CarRentalStatus.available)
           .length,
-      rentedCars: carRows.where((car) => car.status.name == 'rented').length,
+      rentedCars: carRows
+          .where((car) => car.status == CarRentalStatus.rented)
+          .length,
       maintenanceCars: carRows
-          .where((car) => car.status.name == 'maintenance')
+          .where((car) => car.status == CarRentalStatus.maintenance)
           .length,
       activeBookings: active.length,
       bookedValue: active.fold<num>(
