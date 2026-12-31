@@ -265,4 +265,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get partyName => 'Customer or supplier';
+
+  @override
+  String get rentedBy => 'Rented by';
+
+  @override
+  String get rentalDurationDays => 'Rental duration (days)';
+
+  @override
+  String get amountReceived => 'Amount received';
+
+  @override
+  String get maintenanceCost => 'Maintenance cost';
+
+  @override
+  String get expectedMaintenanceDuration =>
+      'Expected maintenance duration (days)';
+
+  @override
+  String get maintenanceDetails => 'Maintenance details';
+
+  @override
+  String get instapay => 'InstaPay';
+
+  @override
+  String get saveStatus => 'Save status';
+
+  @override
+  String get adminHistory => 'Admin history';
+
+  @override
+  String get latestRental => 'Latest rental';
+
+  @override
+  String get noRentalHistory =>
+      'No rental history has been recorded for this vehicle.';
+
+  @override
+  String get rentalDays => 'Rental days';
+
+  @override
+  String get started => 'Started';
+
+  @override
+  String get expectedCompletion => 'Expected completion';
+
+  @override
+  String get state => 'State';
+
+  @override
+  String get inProgress => 'In progress';
+
+  @override
+  String get completed => 'Completed';
+
+  @override
+  String get latestMaintenance => 'Latest maintenance';
+
+  @override
+  String get maintenanceNotes => 'Maintenance notes';
+
+  @override
+  String get noMaintenanceHistory =>
+      'No maintenance history has been recorded for this vehicle.';
+
+  @override
+  String get vehicleDetails => 'Vehicle details';
+
+  @override
+  String get renterNameRequired => 'Enter the renter name';
+
+  @override
+  String get atLeastOneDay => 'Enter at least 1 day';
+
+  @override
+  String get paidAmountRequired => 'Enter the amount received';
+
+  @override
+  String get maintenanceCostRequired => 'Enter the maintenance cost';
+
+  @override
+  String get exportExcel => 'Export Excel sheet';
+
+  @override
+  String get reportExported => 'Excel-compatible report exported.';
+
+  @override
+  String get status => 'Status';
+
+  @override
+  String get available => 'Available';
+
+  @override
+  String get rented => 'Rented';
+
+  @override
+  String get maintenanceStatus => 'Maintenance';
 }

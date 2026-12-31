@@ -106,11 +106,9 @@ class _CarsPageState extends State<CarsPage> {
   Widget build(BuildContext context) {
     final allCars = widget.cars ?? _loadedCars;
     final isAdmin = AuthViewModel.currentUser?.role == AppRole.admin;
-    final carsForUser = isAdmin
-        ? allCars
-        : allCars
-              .where((car) => car.status != CarRentalStatus.maintenance)
-              .toList(growable: false);
+    // Employees can see maintenance status, but the detail page does not give
+    // them the maintenance record or a status action for those vehicles.
+    final carsForUser = allCars;
     final cars = _statusFilter != null
         ? carsForUser.where((car) => car.status == _statusFilter).toList()
         : carsForUser;

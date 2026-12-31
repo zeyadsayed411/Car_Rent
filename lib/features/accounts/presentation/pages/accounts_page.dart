@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -40,6 +43,104 @@ class _AccountsPageState extends State<AccountsPage> {
     if (saved == true && mounted) setState(() => _transactions = _load());
   }
 
+  Future<void> _exportExcelSheet() async {
+    final l10n = AppLocalizations.of(context);
+    final user = AuthViewModel.currentUser!;
+    try {
+      final export = await _repository.fetchExportData(
+        companyId: user.companyId,
+        branchId: user.branchId,
+      );
+      final lines = <List<String>>[
+        [
+          'Record type',
+          'Customer / supplier',
+          'Vehicle',
+          'Plate',
+          'Amount EGP',
+          'Payment method',
+          'Duration days',
+          'Start date',
+          'Expected end date',
+          'Details',
+        ],
+      ];
+      for (final row in export['rentals']!) {
+        final car = row['cars'] as Map<String, dynamic>? ?? const {};
+        lines.add([
+          'Rental',
+          '${row['customer_name'] ?? ''}',
+          '${car['name'] ?? ''}',
+          '${car['plate'] ?? ''}',
+          '${row['amount_paid'] ?? ''}',
+          '${row['payment_method'] ?? ''}',
+          '${row['rental_days'] ?? ''}',
+          '${row['started_at'] ?? ''}',
+          '${row['rental_ends_at'] ?? ''}',
+          '',
+        ]);
+      }
+      for (final row in export['maintenance']!) {
+        final car = row['cars'] as Map<String, dynamic>? ?? const {};
+        final started = DateTime.tryParse('${row['started_at'] ?? ''}');
+        final expected = DateTime.tryParse(
+          '${row['expected_completion_at'] ?? ''}',
+        );
+        final days = started == null || expected == null
+            ? ''
+            : '${expected.difference(started).inDays}';
+        lines.add([
+          'Maintenance',
+          '',
+          '${car['name'] ?? ''}',
+          '${car['plate'] ?? ''}',
+          '${row['cost_amount'] ?? ''}',
+          '${row['payment_method'] ?? ''}',
+          days,
+          '${row['started_at'] ?? ''}',
+          '${row['expected_completion_at'] ?? ''}',
+          '${row['details'] ?? ''}',
+        ]);
+      }
+      for (final row in export['transactions']!) {
+        if (row['rental_record_id'] != null ||
+            row['maintenance_record_id'] != null) {
+          continue;
+        }
+        final car = row['cars'] as Map<String, dynamic>? ?? const {};
+        lines.add([
+          '${row['transaction_type'] ?? ''}',
+          '${row['party_name'] ?? ''}',
+          '${car['name'] ?? ''}',
+          '${car['plate'] ?? ''}',
+          '${row['amount'] ?? ''}',
+          '${row['payment_method'] ?? ''}',
+          '',
+          '${row['occurred_at'] ?? ''}',
+          '',
+          '${row['note'] ?? row['category'] ?? ''}',
+        ]);
+      }
+      final csv = lines
+          .map((line) => line.map(_csvCell).join(','))
+          .join('\r\n');
+      final uri = await FilePicker.saveFile(
+        fileName: 'car_rent_branch_cash_backup.csv',
+        dialogTitle: l10n.exportExcel,
+        mimeType: 'text/csv',
+        bytes: utf8.encode('\uFEFF$csv'),
+      );
+      if (!mounted || uri == null) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.reportExported)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not export report: $error')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -49,13 +150,22 @@ class _AccountsPageState extends State<AccountsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: FilledButton.icon(
-              onPressed: _addTransaction,
-              icon: const Icon(Icons.add),
-              label: Text(l10n.addTransaction),
-            ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _exportExcelSheet,
+                icon: const Icon(Icons.download_outlined),
+                label: Text(l10n.exportExcel),
+              ),
+              FilledButton.icon(
+                onPressed: _addTransaction,
+                icon: const Icon(Icons.add),
+                label: Text(l10n.addTransaction),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           FutureBuilder<List<CashTransaction>>(
@@ -190,6 +300,8 @@ class _AccountsPageState extends State<AccountsPage> {
     );
   }
 }
+
+String _csvCell(String value) => '"${value.replaceAll('"', '""')}"';
 
 class _TotalCard extends StatelessWidget {
   const _TotalCard({

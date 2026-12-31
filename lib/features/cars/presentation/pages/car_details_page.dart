@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/fleet_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/presentation/viewmodels/auth_view_model.dart';
 import '../../../shared/presentation/admin_page_shell.dart';
@@ -21,6 +22,48 @@ class CarDetailsPage extends StatefulWidget {
 
 class _CarDetailsPageState extends State<CarDetailsPage> {
   late Car _car = widget.car;
+  Map<String, dynamic>? _maintenanceRecord;
+  Map<String, dynamic>? _latestRentalRecord;
+
+  @override
+  void initState() {
+    super.initState();
+    if (AuthViewModel.currentUser?.role == AppRole.admin) {
+      _loadAdminRecords();
+    }
+  }
+
+  Future<void> _loadAdminRecords() async {
+    try {
+      final client = Supabase.instance.client;
+      final maintenance = await client
+          .from('maintenance_records')
+          .select(
+            'cost_amount, details, started_at, expected_completion_at, completed_at',
+          )
+          .eq('car_id', _car.id)
+          .order('started_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      final rental = await client
+          .from('rental_records')
+          .select(
+            'customer_name, rental_days, amount_paid, payment_method, started_at, rental_ends_at',
+          )
+          .eq('car_id', _car.id)
+          .order('started_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      if (mounted) {
+        setState(() {
+          _maintenanceRecord = maintenance;
+          _latestRentalRecord = rental;
+        });
+      }
+    } catch (_) {
+      // The card detail remains usable if optional admin history is unavailable.
+    }
+  }
 
   Future<void> _updateStatus() async {
     final user = AuthViewModel.currentUser;
@@ -44,8 +87,16 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
         status: values['status']! as CarRentalStatus,
         currentRenter: values['currentRenter'] as String?,
         rentalEndsAt: values['rentalEndsAt'] as DateTime?,
+        rentalDays: values['rentalDays'] as int?,
+        rentalPaidAmount: values['rentalPaidAmount'] as num?,
+        rentalPaymentMethod: values['rentalPaymentMethod'] as String?,
+        maintenanceCostAmount: values['maintenanceCostAmount'] as num?,
+        maintenanceDays: values['maintenanceDays'] as int?,
+        maintenancePaymentMethod: values['maintenancePaymentMethod'] as String?,
+        maintenanceNote: values['maintenanceNote'] as String?,
       );
       if (mounted) setState(() => _car = updated);
+      if (mounted && user.role == AppRole.admin) await _loadAdminRecords();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -88,8 +139,19 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                   const SizedBox(height: 16),
                   overview,
                   const SizedBox(height: 16),
-                  _VehicleDetails(car: _car),
+                  _VehicleDetails(
+                    car: _car,
+                    showMaintenanceSummary:
+                        AuthViewModel.currentUser?.role == AppRole.admin,
+                  ),
                   const SizedBox(height: 16),
+                  if (AuthViewModel.currentUser?.role == AppRole.admin) ...[
+                    _AdminVehicleHistory(
+                      maintenance: _maintenanceRecord,
+                      rental: _latestRentalRecord,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   _GpsDetails(car: _car),
                 ],
               );
@@ -108,11 +170,25 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(flex: 6, child: _VehicleDetails(car: _car)),
+                    Expanded(
+                      flex: 6,
+                      child: _VehicleDetails(
+                        car: _car,
+                        showMaintenanceSummary:
+                            AuthViewModel.currentUser?.role == AppRole.admin,
+                      ),
+                    ),
                     const SizedBox(width: 18),
                     Expanded(flex: 5, child: _GpsDetails(car: _car)),
                   ],
                 ),
+                if (AuthViewModel.currentUser?.role == AppRole.admin) ...[
+                  const SizedBox(height: 18),
+                  _AdminVehicleHistory(
+                    maintenance: _maintenanceRecord,
+                    rental: _latestRentalRecord,
+                  ),
+                ],
               ],
             );
           },
@@ -229,13 +305,17 @@ class _VehicleOverview extends StatelessWidget {
 }
 
 class _VehicleDetails extends StatelessWidget {
-  const _VehicleDetails({required this.car});
+  const _VehicleDetails({
+    required this.car,
+    required this.showMaintenanceSummary,
+  });
 
   final Car car;
+  final bool showMaintenanceSummary;
 
   @override
   Widget build(BuildContext context) => _DetailsCard(
-    title: 'Vehicle details',
+    title: AppLocalizations.of(context).vehicleDetails,
     child: Column(
       children: [
         _DetailLine(label: 'Vehicle type', value: car.category),
@@ -249,10 +329,11 @@ class _VehicleDetails extends StatelessWidget {
           label: 'Registration renewal',
           value: _date(car.registrationRenewal),
         ),
-        _DetailLine(
-          label: 'Maintenance',
-          value: _value(car.maintenanceSummary),
-        ),
+        if (showMaintenanceSummary)
+          _DetailLine(
+            label: AppLocalizations.of(context).maintenanceNotes,
+            value: _value(car.maintenanceSummary),
+          ),
         _DetailLine(
           label: 'Wedding service',
           value: car.isWeddingCar ? 'Yes' : 'No',
@@ -300,6 +381,95 @@ class _GpsDetails extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _AdminVehicleHistory extends StatelessWidget {
+  const _AdminVehicleHistory({this.maintenance, this.rental});
+  final Map<String, dynamic>? maintenance;
+  final Map<String, dynamic>? rental;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return _DetailsCard(
+      title: l10n.adminHistory,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (rental != null) ...[
+            Text(
+              l10n.latestRental,
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            _DetailLine(
+              label: l10n.customerName,
+              value: '${rental!['customer_name']}',
+            ),
+            _DetailLine(
+              label: l10n.amountReceived,
+              value: '${rental!['amount_paid']} EGP',
+            ),
+            _DetailLine(
+              label: l10n.paymentMethod,
+              value: _paymentLabel(l10n, '${rental!['payment_method']}'),
+            ),
+            _DetailLine(
+              label: l10n.rentalDays,
+              value: '${rental!['rental_days']}',
+            ),
+          ] else
+            Text(l10n.noRentalHistory),
+          const Divider(height: 24),
+          if (maintenance != null) ...[
+            Text(
+              l10n.latestMaintenance,
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            _DetailLine(
+              label: l10n.maintenanceCost,
+              value: '${maintenance!['cost_amount']} EGP',
+            ),
+            _DetailLine(
+              label: l10n.maintenanceDetails,
+              value: _value(maintenance!['details'] as String?),
+            ),
+            _DetailLine(
+              label: l10n.started,
+              value: _dateTimeValue(maintenance!['started_at'] as String?),
+            ),
+            _DetailLine(
+              label: l10n.expectedCompletion,
+              value: _dateTimeValue(
+                maintenance!['expected_completion_at'] as String?,
+              ),
+            ),
+            _DetailLine(
+              label: l10n.state,
+              value: maintenance!['completed_at'] == null
+                  ? l10n.inProgress
+                  : l10n.completed,
+            ),
+          ] else
+            Text(l10n.noMaintenanceHistory),
+        ],
+      ),
+    );
+  }
+}
+
+String _paymentLabel(AppLocalizations l10n, String method) => switch (method) {
+  'instapay' => l10n.instapay,
+  'mobile_wallet' => l10n.wallet,
+  'bank_transfer' => l10n.bankTransfer,
+  'card' => l10n.card,
+  _ => l10n.cash,
+};
+
+String _dateTimeValue(String? value) {
+  final date = DateTime.tryParse(value ?? '')?.toLocal();
+  return date == null
+      ? 'Not set'
+      : '${_date(date)} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
 }
 
 class _DetailsCard extends StatelessWidget {

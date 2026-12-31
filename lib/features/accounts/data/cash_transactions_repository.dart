@@ -36,6 +36,41 @@ class CashTransactionsRepository {
         .toList(growable: false);
   }
 
+  Future<Map<String, List<Map<String, dynamic>>>> fetchExportData({
+    required String companyId,
+    required String branchId,
+  }) async {
+    final transactionRows = await _client
+        .from('cash_transactions')
+        .select(
+          'transaction_type, category, amount, party_name, payment_method, note, occurred_at, rental_record_id, maintenance_record_id, cars(name, plate)',
+        )
+        .eq('company_id', companyId)
+        .eq('branch_id', branchId)
+        .order('occurred_at', ascending: true);
+    final rentalRows = await _client
+        .from('rental_records')
+        .select(
+          'customer_name, rental_days, amount_paid, payment_method, started_at, rental_ends_at, cars(name, plate)',
+        )
+        .eq('company_id', companyId)
+        .eq('branch_id', branchId)
+        .order('started_at', ascending: true);
+    final maintenanceRows = await _client
+        .from('maintenance_records')
+        .select(
+          'cost_amount, payment_method, details, started_at, expected_completion_at, cars(name, plate)',
+        )
+        .eq('company_id', companyId)
+        .eq('branch_id', branchId)
+        .order('started_at', ascending: true);
+    return {
+      'transactions': transactionRows.cast<Map<String, dynamic>>(),
+      'rentals': rentalRows.cast<Map<String, dynamic>>(),
+      'maintenance': maintenanceRows.cast<Map<String, dynamic>>(),
+    };
+  }
+
   Future<void> create({
     required String companyId,
     required String branchId,

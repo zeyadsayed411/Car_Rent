@@ -32,5 +32,12 @@ abstract interface class CarsRepository {
     required CarRentalStatus status,
     String? currentRenter,
     DateTime? rentalEndsAt,
+    int? rentalDays,
+    num? rentalPaidAmount,
+    String? rentalPaymentMethod,
+    num? maintenanceCostAmount,
+    int? maintenanceDays,
+    String? maintenancePaymentMethod,
+    String? maintenanceNote,
   });
 }

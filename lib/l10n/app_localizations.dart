@@ -592,6 +592,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Customer or supplier'**
   String get partyName;
+
+  /// No description provided for @rentedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Rented by'**
+  String get rentedBy;
+
+  /// No description provided for @rentalDurationDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Rental duration (days)'**
+  String get rentalDurationDays;
+
+  /// No description provided for @amountReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount received'**
+  String get amountReceived;
+
+  /// No description provided for @maintenanceCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance cost'**
+  String get maintenanceCost;
+
+  /// No description provided for @expectedMaintenanceDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected maintenance duration (days)'**
+  String get expectedMaintenanceDuration;
+
+  /// No description provided for @maintenanceDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance details'**
+  String get maintenanceDetails;
+
+  /// No description provided for @instapay.
+  ///
+  /// In en, this message translates to:
+  /// **'InstaPay'**
+  String get instapay;
+
+  /// No description provided for @saveStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Save status'**
+  String get saveStatus;
+
+  /// No description provided for @adminHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin history'**
+  String get adminHistory;
+
+  /// No description provided for @latestRental.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest rental'**
+  String get latestRental;
+
+  /// No description provided for @noRentalHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No rental history has been recorded for this vehicle.'**
+  String get noRentalHistory;
+
+  /// No description provided for @rentalDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Rental days'**
+  String get rentalDays;
+
+  /// No description provided for @started.
+  ///
+  /// In en, this message translates to:
+  /// **'Started'**
+  String get started;
+
+  /// No description provided for @expectedCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected completion'**
+  String get expectedCompletion;
+
+  /// No description provided for @state.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get state;
+
+  /// No description provided for @inProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get inProgress;
+
+  /// No description provided for @completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get completed;
+
+  /// No description provided for @latestMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest maintenance'**
+  String get latestMaintenance;
+
+  /// No description provided for @maintenanceNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance notes'**
+  String get maintenanceNotes;
+
+  /// No description provided for @noMaintenanceHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No maintenance history has been recorded for this vehicle.'**
+  String get noMaintenanceHistory;
+
+  /// No description provided for @vehicleDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle details'**
+  String get vehicleDetails;
+
+  /// No description provided for @renterNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the renter name'**
+  String get renterNameRequired;
+
+  /// No description provided for @atLeastOneDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least 1 day'**
+  String get atLeastOneDay;
+
+  /// No description provided for @paidAmountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the amount received'**
+  String get paidAmountRequired;
+
+  /// No description provided for @maintenanceCostRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the maintenance cost'**
+  String get maintenanceCostRequired;
+
+  /// No description provided for @exportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Excel sheet'**
+  String get exportExcel;
+
+  /// No description provided for @reportExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel-compatible report exported.'**
+  String get reportExported;
+
+  /// No description provided for @status.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get status;
+
+  /// No description provided for @available.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get available;
+
+  /// No description provided for @rented.
+  ///
+  /// In en, this message translates to:
+  /// **'Rented'**
+  String get rented;
+
+  /// No description provided for @maintenanceStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get maintenanceStatus;
 }
 
 class _AppLocalizationsDelegate

@@ -260,4 +260,97 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get partyName => 'العميل أو المورد';
+
+  @override
+  String get rentedBy => 'اسم المستأجر';
+
+  @override
+  String get rentalDurationDays => 'مدة الإيجار (بالأيام)';
+
+  @override
+  String get amountReceived => 'المبلغ المقبوض';
+
+  @override
+  String get maintenanceCost => 'تكلفة الصيانة';
+
+  @override
+  String get expectedMaintenanceDuration => 'مدة الصيانة المتوقعة (بالأيام)';
+
+  @override
+  String get maintenanceDetails => 'تفاصيل الصيانة';
+
+  @override
+  String get instapay => 'إنستاباي';
+
+  @override
+  String get saveStatus => 'حفظ الحالة';
+
+  @override
+  String get adminHistory => 'سجل الأدمن';
+
+  @override
+  String get latestRental => 'آخر عملية إيجار';
+
+  @override
+  String get noRentalHistory => 'لا يوجد سجل إيجار لهذه العربية.';
+
+  @override
+  String get rentalDays => 'أيام الإيجار';
+
+  @override
+  String get started => 'تاريخ البداية';
+
+  @override
+  String get expectedCompletion => 'موعد الانتهاء المتوقع';
+
+  @override
+  String get state => 'الحالة';
+
+  @override
+  String get inProgress => 'جاري التنفيذ';
+
+  @override
+  String get completed => 'مكتملة';
+
+  @override
+  String get latestMaintenance => 'آخر صيانة';
+
+  @override
+  String get maintenanceNotes => 'ملاحظات الصيانة';
+
+  @override
+  String get noMaintenanceHistory => 'لا يوجد سجل صيانة لهذه العربية.';
+
+  @override
+  String get vehicleDetails => 'بيانات العربية';
+
+  @override
+  String get renterNameRequired => 'اكتب اسم المستأجر';
+
+  @override
+  String get atLeastOneDay => 'اكتب يوم واحد على الأقل';
+
+  @override
+  String get paidAmountRequired => 'اكتب المبلغ المقبوض';
+
+  @override
+  String get maintenanceCostRequired => 'اكتب تكلفة الصيانة';
+
+  @override
+  String get exportExcel => 'تصدير ملف Excel';
+
+  @override
+  String get reportExported => 'تم تصدير تقرير متوافق مع Excel.';
+
+  @override
+  String get status => 'الحالة';
+
+  @override
+  String get available => 'متاحة';
+
+  @override
+  String get rented => 'مؤجرة';
+
+  @override
+  String get maintenanceStatus => 'صيانة';
 }

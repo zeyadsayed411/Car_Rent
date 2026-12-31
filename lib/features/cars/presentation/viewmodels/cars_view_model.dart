@@ -56,6 +56,13 @@ class CarsViewModel {
     required CarRentalStatus status,
     String? currentRenter,
     DateTime? rentalEndsAt,
+    int? rentalDays,
+    num? rentalPaidAmount,
+    String? rentalPaymentMethod,
+    num? maintenanceCostAmount,
+    int? maintenanceDays,
+    String? maintenancePaymentMethod,
+    String? maintenanceNote,
   }) => _repository.updateRentalStatus(
     carId: carId,
     companyId: companyId,
@@ -63,5 +70,12 @@ class CarsViewModel {
     status: status,
     currentRenter: currentRenter,
     rentalEndsAt: rentalEndsAt,
+    rentalDays: rentalDays,
+    rentalPaidAmount: rentalPaidAmount,
+    rentalPaymentMethod: rentalPaymentMethod,
+    maintenanceCostAmount: maintenanceCostAmount,
+    maintenanceDays: maintenanceDays,
+    maintenancePaymentMethod: maintenancePaymentMethod,
+    maintenanceNote: maintenanceNote,
   );
 }

@@ -79,6 +79,13 @@ class SupabaseCarsRepository implements CarsRepository {
     required CarRentalStatus status,
     String? currentRenter,
     DateTime? rentalEndsAt,
+    int? rentalDays,
+    num? rentalPaidAmount,
+    String? rentalPaymentMethod,
+    num? maintenanceCostAmount,
+    int? maintenanceDays,
+    String? maintenancePaymentMethod,
+    String? maintenanceNote,
   }) async {
     final row = await _client
         .rpc(
@@ -89,6 +96,13 @@ class SupabaseCarsRepository implements CarsRepository {
             'new_status': status.name,
             'new_current_renter': _clean(currentRenter),
             'new_rental_ends_at': rentalEndsAt?.toUtc().toIso8601String(),
+            'new_rental_days': rentalDays,
+            'rental_paid_amount': rentalPaidAmount,
+            'rental_payment_method': rentalPaymentMethod,
+            'maintenance_cost_amount': maintenanceCostAmount,
+            'maintenance_days': maintenanceDays,
+            'maintenance_payment_method': maintenancePaymentMethod,
+            'maintenance_note': _clean(maintenanceNote),
           },
         )
         .single();
